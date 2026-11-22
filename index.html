@@ -70,7 +70,7 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261121_2" defer></script>
+  <script src="assets/app.js?v=20261122_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261014_27" defer></script>
@@ -1073,7 +1073,7 @@
               <option value="amount_asc">Amount: Low → High</option>
               <option value="alpha_asc">Vendor A → Z</option>
               <option value="alpha_desc">Vendor Z → A</option>
-              <option value="head_asc">Head A → Z</option>
+              <option value="head_asc" selected>Head A → Z</option>
               <option value="head_desc">Head Z → A</option>
             </select>
             <select id="filter-advance-bills-head" class="form-select form-input-sm" style="max-width:170px" onchange="app.ui.applyFilter('advance-bills',{head:this.value})" title="Filter by Head">
@@ -1146,7 +1146,7 @@
               <option value="amount_asc">Amount: Low → High</option>
               <option value="alpha_asc">Vendor A → Z</option>
               <option value="alpha_desc">Vendor Z → A</option>
-              <option value="head_asc">Head A → Z</option>
+              <option value="head_asc" selected>Head A → Z</option>
               <option value="head_desc">Head Z → A</option>
             </select>
             <select id="filter-advance-cleared-head" class="form-select form-input-sm" style="max-width:170px" onchange="app.ui.applyFilter('advance-cleared',{head:this.value})" title="Filter by Head">
@@ -1208,7 +1208,7 @@
               <option value="amount_asc">Amount: Low → High</option>
               <option value="alpha_asc">Vendor A → Z</option>
               <option value="alpha_desc">Vendor Z → A</option>
-              <option value="head_asc">Head A → Z</option>
+              <option value="head_asc" selected>Head A → Z</option>
               <option value="head_desc">Head Z → A</option>
             </select>
             <select id="filter-bills-head" class="form-select form-input-sm" style="max-width:170px" onchange="app.ui.applyFilter('bills',{head:this.value})" title="Filter by Head">
@@ -1281,7 +1281,7 @@
               <option value="amount_asc">Amount: Low → High</option>
               <option value="alpha_asc">Vendor A → Z</option>
               <option value="alpha_desc">Vendor Z → A</option>
-              <option value="head_asc">Head A → Z</option>
+              <option value="head_asc" selected>Head A → Z</option>
               <option value="head_desc">Head Z → A</option>
             </select>
             <select id="filter-hospital-cleared-head" class="form-select form-input-sm" style="max-width:170px" onchange="app.ui.applyFilter('hospital-cleared',{head:this.value})" title="Filter by Head">

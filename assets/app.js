@@ -1886,15 +1886,20 @@ const app = {
       deposits:{search:'',from:'',to:'',sort:'date_desc'},
       slips:{search:'',from:'',to:'',sort:'date_desc'},
       'advance-slips':{search:'',from:'',to:'',sort:'date_desc'},
-      bills:{search:'',from:'',to:'',sort:'date_desc',head:''},
-      'advance-bills':{search:'',from:'',to:'',sort:'date_desc',head:''},
-      'advance-cleared':{search:'',from:'',to:'',sort:'date_desc',head:'',batch:''},
-      'hospital-cleared':{search:'',from:'',to:'',sort:'date_desc',head:'',batch:''},
+      bills:{search:'',from:'',to:'',sort:'head_asc',head:''},
+      'advance-bills':{search:'',from:'',to:'',sort:'head_asc',head:''},
+      'advance-cleared':{search:'',from:'',to:'',sort:'head_asc',head:'',batch:''},
+      'hospital-cleared':{search:'',from:'',to:'',sort:'head_asc',head:'',batch:''},
       accounts:{search:'',from:'',to:'',sort:'date_desc'},
       transfers:{search:'',from:'',to:'',sort:'date_desc'}
     },
     selectedAdvanceBills:new Set(),
     selectedHospitalBills:new Set(),
+    /** Pages whose lists are grouped by Head (A→Z) by default. */
+    headFirstPages:['bills','advance-bills','advance-cleared','hospital-cleared'],
+    defaultSort(page){
+      return app.ui.headFirstPages.indexOf(page) !== -1 ? 'head_asc' : 'date_desc';
+    },
     applyFilter(page, patch){
       Object.assign(app.ui.filters[page], patch);
       // Any filter/sort change starts the list from page 1
@@ -1905,11 +1910,12 @@ const app = {
       if(app.mobile.isMobile() && app.mobile[mmap[page]]) app.mobile[mmap[page]]();
     },
     clearFilters(page){
-      app.ui.filters[page]={search:'',from:'',to:'',sort:'date_desc',head:'',batch:''};
+      const defSort=app.ui.defaultSort(page);
+      app.ui.filters[page]={search:'',from:'',to:'',sort:defSort,head:'',batch:''};
       const s=document.getElementById('search-'+page); if(s) s.value='';
       const f=document.getElementById('filter-'+page+'-from'); if(f) f.value='';
       const t=document.getElementById('filter-'+page+'-to'); if(t) t.value='';
-      const so=document.getElementById('sort-'+page); if(so) so.value='date_desc';
+      const so=document.getElementById('sort-'+page); if(so) so.value=defSort;
       const hf=document.getElementById('filter-'+page+'-head'); if(hf) hf.value='';
       const bf=document.getElementById('filter-'+page+'-batch'); if(bf) bf.value='';
       const oldBf=document.getElementById('filter-advance-cleared-batch'); if(oldBf && page==='advance-cleared') oldBf.value='';
@@ -2206,7 +2212,8 @@ const app = {
     },
 
     getFiltered(list, page, opts={}){
-      const f=app.ui.filters[page]||{search:'',from:'',to:'',sort:'date_desc',head:'',batch:''};
+      const defSort=app.ui.defaultSort(page);
+      const f=app.ui.filters[page]||{search:'',from:'',to:'',sort:defSort,head:'',batch:''};
       let out=[...list];
       if(f.from) out=out.filter(x=>{const d=x.date||x.dateSent||''; return d>=f.from});
       if(f.to) out=out.filter(x=>{const d=x.date||x.dateSent||''; return d<=f.to});
@@ -2233,7 +2240,7 @@ const app = {
         const hv=String(f.head);
         out=out.filter(x=>headOf(x)===hv);
       }
-      const sort=f.sort||'date_desc';
+      const sort=f.sort||defSort;
       const alphaKey={advance:'remarks',hospital:'source',deposits:'receiptNumber',slips:'vendor','advance-slips':'vendor',bills:'vendor','advance-bills':'vendor','advance-cleared':'vendor','hospital-cleared':'vendor',accounts:'referenceNo',transfers:'remarks'}[page];
       const dateKey= page==='accounts' ? 'dateSent' : 'date';
       const strKey=(x,k)=>String(x&&x[k]!=null?x[k]:'');
@@ -2261,7 +2268,7 @@ const app = {
     // stable tie-breaker). The Reports Centre preview/export uses this so the
     // exported file always follows the order shown in the register.
     sortBillsLikeRegister(list, pageKey = 'bills', sortOverride = '') {
-      const sort = sortOverride || (app.ui.filters[pageKey] && app.ui.filters[pageKey].sort) || 'date_desc';
+      const sort = sortOverride || (app.ui.filters[pageKey] && app.ui.filters[pageKey].sort) || app.ui.defaultSort(pageKey);
       const strKey = (x, k) => String(x && x[k] != null ? x[k] : '');
       const headOf = x => String(x && x.head != null && x.head !== '' ? x.head : (x && x.category != null ? x.category : ''));
       const out = [...(list || [])];
@@ -10543,7 +10550,7 @@ const app = {
           </tr>
         `;
         
-        const filtered = app.ui.sortBillsLikeRegister(filterByDateRange(app.state.bills), 'bills', 'date_desc');
+        const filtered = app.ui.sortBillsLikeRegister(filterByDateRange(app.state.bills), 'bills');
         tbody.innerHTML = '';
 
         filtered.forEach(bill => {
@@ -11280,7 +11287,7 @@ const app = {
         const isMu=selType==='muhasib_bills', isHosp=selType==='hospital_bills';
         const rawBills = isMu ? app.state.bills.filter(b=>b.expenseType==='advance'&&inRange(b.date)) : isHosp ? app.state.bills.filter(b=>b.expenseType==='hospital'&&inRange(b.date)) : app.state.bills.filter(b=>inRange(b.date));
         // Keep the exported rows in the same order as the register page
-        const filterBills = app.ui.sortBillsLikeRegister(rawBills, isMu ? 'advance-bills' : 'bills', isMu || isHosp ? '' : 'date_desc');
+        const filterBills = app.ui.sortBillsLikeRegister(rawBills, isMu ? 'advance-bills' : 'bills');
         const title = isMu ? 'Muhasib Bill Report' : isHosp ? 'Hospital Bill Report' : 'All Bills Report';
         const wbS=XLSX.utils.book_new();
         const rows=[ [title], ['Date Range', sVal||'Start','to',eVal||'End'], ['Generated On', new Date().toLocaleString('en-IN')], [], ['Date','Label ID','Bill Number','Vendor','Amount','Remarks'] ];
