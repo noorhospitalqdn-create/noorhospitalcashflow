@@ -900,6 +900,9 @@ const app = {
       } catch (err) {
         console.error('Failed to pull settings:', err);
       }
+
+      // Let local-only modules (e.g. Notepad) refresh from the newly pulled copy
+      try { window.dispatchEvent(new CustomEvent('noor:data-pulled')); } catch (_) {}
     },
 
     /**

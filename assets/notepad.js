@@ -8,6 +8,11 @@
   'use strict';
 
   const STORAGE_KEY = 'noor_notepad_v1';
+  // Notes live in Supabase through the synced `settings` table (same mechanism
+  // as batch locks), so every device sees the same list. The localStorage copy
+  // stays as an instant/offline cache.
+  const CLOUD_SETTING_KEY = 'notepadNotes';
+  const CLOUD_PULLED_EVENT = 'noor:data-pulled';
   const NOTE_COLORS = [
     { id: 'teal',   hex: '#0f766e' },
     { id: 'indigo', hex: '#4f46e5' },
@@ -42,6 +47,74 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
     } catch (_) {}
+    saveNotesToCloud(notes);
+  }
+
+  /* ---------- CLOUD SYNC (Supabase via app.db settings) ---------- */
+
+  function cloudDb() {
+    return (window.app && app.db && typeof app.db.getSetting === 'function' && typeof app.db.setSetting === 'function')
+      ? app.db : null;
+  }
+
+  function saveNotesToCloud(notes) {
+    const db = cloudDb();
+    if (!db) return;
+    try {
+      const p = db.setSetting(CLOUD_SETTING_KEY, JSON.stringify(notes));
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
+  }
+
+  async function loadCloudNotes() {
+    const db = cloudDb();
+    if (!db) return null;
+    try {
+      const raw = await db.getSetting(CLOUD_SETTING_KEY, '');
+      if (!raw) return [];
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      return Array.isArray(parsed) ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function noteStamp(note) {
+    const t = Date.parse(note && (note.updatedAt || note.createdAt));
+    return isNaN(t) ? 0 : t;
+  }
+
+  /**
+   * Union of this device's cache and the cloud copy. The newer edit wins per
+   * note. Deletions travel as tombstones ({deleted:true}) so removing a note on
+   * one device also removes it from the others.
+   */
+  function mergeNoteLists(localNotes, cloudNotes) {
+    const local = Array.isArray(localNotes) ? localNotes : [];
+    const cloud = Array.isArray(cloudNotes) ? cloudNotes : [];
+    const cloudById = new Map();
+    cloud.forEach(n => { if (n && n.id) cloudById.set(String(n.id), n); });
+
+    const merged = [];
+    const seen = new Set();
+    let needsCloudSave = false;
+
+    local.forEach(n => {
+      if (!n || !n.id) return;
+      const id = String(n.id);
+      seen.add(id);
+      const remote = cloudById.get(id);
+      if (!remote) { merged.push(n); needsCloudSave = true; return; }
+      if (noteStamp(n) > noteStamp(remote)) { merged.push(n); needsCloudSave = true; }
+      else { merged.push(remote); }
+    });
+
+    cloud.forEach(n => {
+      if (!n || !n.id) return;
+      if (!seen.has(String(n.id))) merged.push(n);
+    });
+
+    return { notes: merged, needsCloudSave };
   }
 
   function generateId() {
@@ -59,6 +132,39 @@
       this.notes = loadNotes();
       this.bindEvents();
       this.render();
+      this.bindCloudSync();
+      this.syncWithCloud();
+    },
+
+    bindCloudSync() {
+      if (this._cloudSyncBound) return;
+      this._cloudSyncBound = true;
+      try {
+        window.addEventListener(CLOUD_PULLED_EVENT, () => this.syncWithCloud());
+      } catch (_) {}
+      // Fallback in case the startup pull finishes before this module binds its
+      // listener (app.js boot is async): read the synced copy a few times.
+      [2500, 8000, 20000].forEach(ms => setTimeout(() => this.syncWithCloud(), ms));
+    },
+
+    async syncWithCloud() {
+      if (this._syncingCloud) return;
+      this._syncingCloud = true;
+      try {
+        const cloudNotes = await loadCloudNotes();
+        if (cloudNotes === null) return;
+        const result = mergeNoteLists(this.notes, cloudNotes);
+        const changed = JSON.stringify(result.notes) !== JSON.stringify(this.notes);
+        this.notes = result.notes;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.notes)); } catch (_) {}
+        if (changed) {
+          this.render();
+          try { updateNotepadNotificationBadge(); } catch (_) {}
+        }
+        if (result.needsCloudSave) saveNotesToCloud(this.notes);
+      } finally {
+        this._syncingCloud = false;
+      }
     },
 
     bindEvents() {
@@ -215,7 +321,14 @@
 
     deleteNote(id) {
       if (!confirm('Are you sure you want to delete this note?')) return;
-      this.notes = this.notes.filter(n => n.id !== id);
+      const note = this.notes.find(n => n.id === id);
+      if (note) {
+        // Keep a tombstone so other devices delete it too on their next sync
+        note.deleted = true;
+        note.updatedAt = new Date().toISOString();
+      } else {
+        this.notes = this.notes.filter(n => n.id !== id);
+      }
       saveNotes(this.notes);
       if (this.editingId === id) this.resetForm();
       this.render();
@@ -258,7 +371,7 @@
     /* ---------- RENDER ---------- */
 
     getFilteredNotes() {
-      let notes = [...this.notes];
+      let notes = [...this.notes].filter(n => n && !n.deleted);
 
       // Search filter
       if (this.searchQuery) {
@@ -283,7 +396,7 @@
     },
 
     renderStats() {
-      const total = this.notes.length;
+      const total = this.notes.filter(n => n && !n.deleted).length;
       const totalEl = document.getElementById('notepad-stat-total');
       if (totalEl) totalEl.textContent = total;
 
@@ -310,7 +423,7 @@
               </svg>
             </div>
             <div class="notepad-empty-title">${this.searchQuery ? 'No Matching Notes' : 'No Notes Yet'}</div>
-            <div class="notepad-empty-desc">${this.searchQuery ? 'Try a different search term.' : 'Write your note in the box above and click Save Note. All notes are saved locally on this device.'}</div>
+            <div class="notepad-empty-desc">${this.searchQuery ? 'Try a different search term.' : 'Write your note in the box above and click Save Note. Notes are saved to the cloud and sync to all your devices.'}</div>
           </div>
         `;
         return;
@@ -373,9 +486,9 @@
       notes = loadNotes();
     }
 
-    if (typeof count !== 'number') {
-      count = notes.length;
-    }
+    // Tombstones stay in the synced list but must never show anywhere
+    notes = (notes || []).filter(n => n && !n.deleted);
+    if (typeof count !== 'number') count = notes.length;
 
     // 1. Sidebar badge
     const sidebarBadge = document.getElementById('sidebar-notepad-badge');
@@ -498,7 +611,14 @@
   window.deleteNoteFromPopup = function(id) {
     if (!id) return;
     if (!confirm('Are you sure you want to delete this note?')) return;
-    notepad.notes = (notepad.notes || []).filter(n => n.id !== id);
+    if (!Array.isArray(notepad.notes)) notepad.notes = [];
+    const note = notepad.notes.find(n => n.id === id);
+    if (note) {
+      note.deleted = true;
+      note.updatedAt = new Date().toISOString();
+    } else {
+      notepad.notes = notepad.notes.filter(n => n.id !== id);
+    }
     saveNotes(notepad.notes);
     if (notepad.editingId === id) notepad.resetForm();
     notepad.render();
