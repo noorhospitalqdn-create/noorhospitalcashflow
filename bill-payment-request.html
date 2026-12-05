@@ -565,6 +565,13 @@
       <button id="clearBtn" type="button" class="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-800 rounded border border-gray-300 transition">
         Reset Table
       </button>
+      <button id="exportDraftBtn" type="button" class="px-3 py-1.5 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded border border-sky-300 transition" title="Download every entry on this form as a JSON draft file">
+        ⬇ Export Draft
+      </button>
+      <button id="importDraftBtn" type="button" class="px-3 py-1.5 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 rounded border border-sky-300 transition" title="Load a previously exported JSON draft file">
+        ⬆ Import Draft
+      </button>
+      <input id="importDraftFile" type="file" accept=".json,application/json" class="hidden" aria-hidden="true">
       <button id="printBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold bg-neutral-800 hover:bg-neutral-900 text-white rounded shadow-sm transition">
         Print / Save PDF
       </button>
@@ -3072,6 +3079,257 @@
 
       // Clear the payload so a plain refresh doesn't re-insert the same bills
       try { localStorage.removeItem('noor_payment_form_bills'); } catch (_) {}
+    })();
+
+    // ===== Draft export / import (JSON file — no localStorage, no Supabase) =====
+    // Export writes every page, row and header field into a small JSON file.
+    // Import restores that file exactly on this or any other device, so the
+    // form can be left unfinished even if the PC is shut down in between.
+    (function initDraftFileTools() {
+      const DRAFT_APP = 'noor-bill-payment-request-draft';
+      const DRAFT_VERSION = 1;
+
+      function readVal(id) {
+        const el = document.getElementById(id);
+        return el ? String(el.value || '') : '';
+      }
+
+      function collectDraft() {
+        const header = {
+          deptName: readVal('deptName'),
+          deptBudget: readVal('deptBudget'),
+          mode: readVal('modeSelect'),
+          posBudget: readVal('posBudget'),
+          posImprest: readVal('posImprest'),
+          posAdvance: readVal('posAdvance'),
+          posBills: readVal('posBills'),
+          paymentDetails: readVal('paymentDetails'),
+          stampDate: readVal('stampDateInput'),
+          stampVisible: !!(document.getElementById('stampToggle') && document.getElementById('stampToggle').checked)
+        };
+
+        const pages = pageTbodies.map(tb => Array.from(tb.children).map(tr => {
+          const indSel = tr.querySelector('.ind-vendor-select');
+          const customInput = tr.querySelector('.custom-id-input');
+          const badge = tr.querySelector('.vid-badge');
+          const labelInput = tr.querySelector('.label-id-input');
+          const headSel = tr.querySelector('.head-row-select');
+          const billInput = tr.querySelector('.bill-input');
+          const advInput = tr.querySelector('.advance-input');
+          const payInput = tr.querySelector('.payment-input');
+
+          const customSaved = !!(badge && badge.classList.contains('custom-display') && badge.classList.contains('show'));
+          const customTyping = !!(customInput && customInput.classList.contains('show'));
+          const vendorId = (badge && badge.classList.contains('show') && !badge.classList.contains('custom-display'))
+            ? String(badge.textContent || '').trim() : '';
+
+          return {
+            ind: indSel ? indSel.value : '',
+            customId: customTyping ? customInput.value : (customSaved ? String(badge.textContent || '').trim() : ''),
+            customSaved: customSaved,
+            vendorId: vendorId,
+            labelId: labelInput ? labelInput.value : '',
+            name: getNameCellValue(tr),
+            head: headSel ? headSel.value : '',
+            bill: billInput ? billInput.value : '',
+            advance: advInput ? advInput.value : '',
+            payment: payInput ? payInput.value : ''
+          };
+        }));
+
+        return {
+          app: DRAFT_APP,
+          version: DRAFT_VERSION,
+          exportedAt: new Date().toISOString(),
+          header: header,
+          pages: pages
+        };
+      }
+
+      function exportDraft() {
+        const data = collectDraft();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const d = new Date();
+        const p = n => String(n).padStart(2, '0');
+        a.href = url;
+        a.download = 'BillPayment_Draft_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        formToast('Draft exported. Keep this JSON file safe and import it to resume later.');
+      }
+
+      function applyRowDraft(tr, d) {
+        const indSel = tr.querySelector('.ind-vendor-select');
+        const customInput = tr.querySelector('.custom-id-input');
+        const customClear = tr.querySelector('.custom-id-clear');
+        const badge = tr.querySelector('.vid-badge');
+        const customId = String(d.customId || '').trim();
+
+        if (indSel) {
+          if (customId) {
+            indSel.value = '__custom_id__';
+            if (d.customSaved) {
+              // Restore the committed pill look (no text box, no network write)
+              indSel.classList.add('custom-id-mode');
+              indSel.classList.remove('id-only');
+              if (customInput) { customInput.value = ''; customInput.classList.remove('show'); }
+              if (customClear) customClear.classList.remove('show');
+              if (badge) {
+                badge.textContent = customId;
+                badge.classList.add('show', 'custom-display');
+              }
+            } else if (tr._setCustomIdMode) {
+              tr._setCustomIdMode(true, customId);
+            }
+          } else {
+            indSel.value = d.ind || '';
+            indSel.classList.toggle('selected-val', !!indSel.value);
+            indSel.classList.remove('custom-id-mode');
+            if (badge) badge.classList.remove('custom-display');
+            if (customInput) { customInput.value = ''; customInput.classList.remove('show'); }
+            if (customClear) customClear.classList.remove('show');
+            const vendorId = String(d.vendorId || '').trim();
+            setVendorIdBadge(tr, vendorId);
+            if (indSel.value === 'Vendor' && vendorId) indSel.classList.add('id-only');
+            else indSel.classList.remove('id-only');
+          }
+        }
+
+        const labelInput = tr.querySelector('.label-id-input');
+        if (labelInput) labelInput.value = d.labelId || '';
+
+        if (d.name) setNameCellValue(tr, d.name);
+
+        const headSel = tr.querySelector('.head-row-select');
+        if (headSel && d.head) {
+          if (!Array.from(headSel.options).some(o => o.value === d.head)) {
+            const o = document.createElement('option');
+            o.value = d.head;
+            o.textContent = d.head;
+            headSel.appendChild(o);
+          }
+          headSel.value = d.head;
+          headSel.classList.add('selected-val');
+        }
+
+        const billInput = tr.querySelector('.bill-input');
+        const advInput = tr.querySelector('.advance-input');
+        const payInput = tr.querySelector('.payment-input');
+        if (billInput) billInput.value = d.bill || '';
+        if (advInput) advInput.value = d.advance || '';
+        if (payInput) payInput.value = d.payment || '';
+      }
+
+      function applyDraft(data) {
+        if (!data || !Array.isArray(data.pages)) throw new Error('Invalid draft file');
+        const h = data.header || {};
+        const setVal = (id, value) => {
+          if (value === undefined || value === null) return;
+          const el = document.getElementById(id);
+          if (el) el.value = value;
+        };
+
+        // Header fields first so the continuation pages mirror the right values
+        const deptEl = document.getElementById('deptName');
+        if (deptEl) {
+          if (h.deptName && !Array.from(deptEl.options).some(o => o.value === h.deptName)) {
+            const o = document.createElement('option');
+            o.value = h.deptName; o.textContent = h.deptName;
+            deptEl.appendChild(o);
+          }
+          if (h.deptName) deptEl.value = h.deptName;
+        }
+        setVal('deptBudget', h.deptBudget);
+        const modeEl = document.getElementById('modeSelect');
+        if (modeEl) {
+          if (h.mode && !Array.from(modeEl.options).some(o => o.value === h.mode)) {
+            const o = document.createElement('option');
+            o.value = h.mode; o.textContent = h.mode;
+            modeEl.appendChild(o);
+          }
+          if (h.mode) modeEl.value = h.mode;
+        }
+        setVal('posBudget', h.posBudget);
+        setVal('posImprest', h.posImprest);
+        setVal('posAdvance', h.posAdvance);
+        setVal('posBills', h.posBills);
+        setVal('paymentDetails', h.paymentDetails);
+        setVal('stampDateInput', h.stampDate);
+
+        const stampBox = document.getElementById('stampToggle');
+        if (stampBox && typeof h.stampVisible === 'boolean') {
+          stampBox.checked = h.stampVisible;
+          stampBox.dispatchEvent(new Event('change'));
+        }
+
+        // Rebuild the pages exactly as exported
+        removeExtraPages();
+        pageTbodies.forEach(tb => { tb.innerHTML = ''; });
+        for (let i = 1; i < data.pages.length; i++) addPage();
+
+        data.pages.forEach((rows, pageIndex) => {
+          const tb = pageTbodies[pageIndex];
+          if (!tb) return;
+          tb.innerHTML = '';
+          (Array.isArray(rows) ? rows : []).forEach((row, rowIndex) => {
+            const tr = createRow(rowIndex + 1);
+            tb.appendChild(tr);
+            applyRowDraft(tr, row || {});
+          });
+        });
+
+        // Refresh everything that depends on the restored values
+        updateLabelIdPrefixes();
+        applyModePresentation();
+        updateSummaryTotals();
+        syncHeaderMirrors();
+        refreshStampDate();
+        markLastPage();
+        refreshPageBar();
+        requestAnimationFrame(() => {
+          fitAllRows();
+          fitTotalCells();
+          fitAmountInputs();
+          fitPaymentDetailsText();
+        });
+      }
+
+      function importDraftFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result || ''));
+            if (!data || !Array.isArray(data.pages)) throw new Error('Invalid draft file');
+            const pageCount = data.pages.length;
+            const rowCount = data.pages.reduce((n, p) => n + (Array.isArray(p) ? p.length : 0), 0);
+            const ok = confirm('Import this draft? It will replace everything currently on the form (' + rowCount + ' row(s) in ' + pageCount + ' page(s)).');
+            if (!ok) return;
+            applyDraft(data);
+            formToast('Draft imported successfully.');
+          } catch (_) {
+            formToast('Could not read this draft file. Please choose the JSON file exported from this form.');
+          }
+        };
+        reader.onerror = () => formToast('Could not read the selected file.');
+        reader.readAsText(file);
+      }
+
+      const exportBtn = document.getElementById('exportDraftBtn');
+      if (exportBtn) exportBtn.addEventListener('click', exportDraft);
+      const importBtn = document.getElementById('importDraftBtn');
+      const fileInput = document.getElementById('importDraftFile');
+      if (importBtn && fileInput) {
+        importBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+          importDraftFile(fileInput.files && fileInput.files[0]);
+          fileInput.value = '';
+        });
+      }
     })();
 
     // Final pass after every prefill source has run
