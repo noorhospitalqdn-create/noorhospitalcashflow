@@ -1,0 +1,21 @@
+Noor Hospital — Bill Payment Request Form: current-page draft rescue
+=====================================================================
+
+Use this only to save the entries that are ALREADY on screen in the old
+version of the form (the version loaded before Export/Import was added).
+
+How to use
+----------
+1. Keep the Bill Payment Request Form tab open and filled.
+2. Press F12 (or Ctrl+Shift+I) to open DevTools, then click the "Console" tab.
+3. If Chrome says "Warning: Don't paste code...", type this and press Enter:
+      allow pasting
+4. Copy the ONE line below, paste it into the Console, press Enter.
+5. A file named BillPayment_Draft_rescue.json downloads. Keep it safe.
+
+After that you can shut down the PC. When you come back, open the form,
+press Ctrl+Shift+R, click "Import Draft" and choose that JSON file.
+
+The one line to paste
+---------------------
+(function(){var pages=[];document.querySelectorAll('.form-page').forEach(function(pg){var t=pg.querySelector('table.payment-table'),tb=t&&t.querySelector('tbody');if(!tb)return;var out=[];Array.from(tb.children).forEach(function(tr){var s=tr.querySelector('.ind-vendor-select'),ci=tr.querySelector('.custom-id-input'),bd=tr.querySelector('.vid-badge'),ns=tr.querySelector('.name-select'),ni=tr.querySelector('.name-input');var saved=!!(bd&&bd.classList.contains('custom-display')&&bd.classList.contains('show'));var typing=!!(ci&&ci.classList.contains('show'));out.push({ind:s?s.value:'',customId:typing?ci.value:(saved?bd.textContent.trim():''),customSaved:saved,vendorId:(bd&&bd.classList.contains('show')&&!bd.classList.contains('custom-display'))?bd.textContent.trim():'',labelId:(tr.querySelector('.label-id-input')||{}).value||'',name:(ns&&ns.style.display!=='none')?(ns.value==='__manual__'?'':ns.value):(ni?ni.value:''),head:(tr.querySelector('.head-row-select')||{}).value||'',bill:(tr.querySelector('.bill-input')||{}).value||'',advance:(tr.querySelector('.advance-input')||{}).value||'',payment:(tr.querySelector('.payment-input')||{}).value||''});});pages.push(out);});var v=function(id){var e=document.getElementById(id);return e?String(e.value||''):''};var data={app:'noor-bill-payment-request-draft',version:1,exportedAt:new Date().toISOString(),header:{deptName:v('deptName'),deptBudget:v('deptBudget'),mode:v('modeSelect'),posBudget:v('posBudget'),posImprest:v('posImprest'),posAdvance:v('posAdvance'),posBills:v('posBills'),paymentDetails:v('paymentDetails'),stampDate:v('stampDateInput'),stampVisible:!!(document.getElementById('stampToggle')||{}).checked},pages:pages};var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='BillPayment_Draft_rescue.json';document.body.appendChild(a);a.click();a.remove();alert('Draft file downloaded: BillPayment_Draft_rescue.json');})();
