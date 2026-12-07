@@ -70,7 +70,7 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261205_1" defer></script>
+  <script src="assets/app.js?v=20261207_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261205_1" defer></script>
@@ -1097,6 +1097,9 @@
             <button class="btn btn-secondary btn-sm" onclick="app.vendors.openBillPaymentFormFor('advance')" title="Open Bill Payment Request Form with the selected bills pre-filled">
               <span>Bill Payment Form</span>
             </button>
+            <button class="btn btn-secondary btn-sm" id="btn-move-advance-to-hospital" onclick="app.ui.moveSelectedBills('hospital')" disabled title="Move every selected Muhasib bill to the Hospital Bills register" style="color:var(--secondary);border-color:rgba(99,102,241,0.35);font-weight:700">
+              <span>Move → Hospital</span>
+            </button>
             <button class="btn btn-primary btn-sm" id="btn-batch-clear" onclick="app.ui.openBatchClearModal()" disabled style="background:var(--tertiary);border-color:var(--tertiary)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M20 6 9 17l-5-5"/></svg>
               <span>Move Selected to Adv Clear</span>
@@ -1231,6 +1234,9 @@
             <datalist id="hospital-batch-list"></datalist>
             <button class="btn btn-secondary btn-sm" onclick="app.vendors.openBillPaymentFormFor('hospital')" title="Open Bill Payment Request Form with the selected bills pre-filled">
               <span>Bill Payment Form</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btn-move-hospital-to-advance" onclick="app.ui.moveSelectedBills('advance')" disabled title="Move every selected Hospital bill to the Muhasib Bills register" style="color:var(--tertiary);border-color:rgba(168,85,247,0.35);font-weight:700">
+              <span>← Move to Muhasib</span>
             </button>
             <button class="btn btn-primary btn-sm" id="btn-hospital-batch-clear" onclick="app.ui.openHospitalBatchClearModal()" disabled style="background:var(--success);border-color:var(--success)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M20 6 9 17l-5-5"/></svg>

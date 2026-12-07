@@ -5145,6 +5145,48 @@ const app = {
         }catch(e){ app.ui.showToast('Convert failed: '+(e.message||e),'error'); }
       });
     },
+    // Bulk version of convertBill(): moves every selected bill from the current
+    // register to the other one (Muhasib Bills <-> Hospital Bills) in one go.
+    // Uses the same checkbox selection / Select All as the batch actions.
+    async moveSelectedBills(targetType){
+      const toHospital = targetType === 'hospital';
+      const sourceType = toHospital ? 'advance' : 'hospital';
+      const sourceLabel = toHospital ? 'Muhasib' : 'Hospital';
+      const targetLabel = toHospital ? 'Hospital' : 'Muhasib';
+      const sel = toHospital ? app.ui.getSelectedAdvanceBills() : app.ui.getSelectedHospitalBills();
+      if(!sel.length){ app.ui.showToast('Please select at least one bill first.','warning'); return; }
+      const movable = sel.filter(b=>!app.ui.isBillLocked(b));
+      const skipped = sel.length - movable.length;
+      if(!movable.length){
+        app.ui.showToast('The selected bills are locked in a batch. Unlock the batch first.','warning');
+        return;
+      }
+      const total = movable.reduce((s,b)=>s+(Number(b.amount)||0),0);
+      app.ui.showConfirm(
+        `Move to ${targetLabel} Bills`,
+        `Move ${movable.length} selected ${sourceLabel} bill(s) worth ${app.ui.formatCurrency(total)} to ${targetLabel} Bills?` +
+          (skipped ? ` ${skipped} locked bill(s) will be skipped.` : ''),
+        async()=>{
+          try{
+            let moved = 0;
+            for(const b of movable){
+              if(String(b.expenseType||'').toLowerCase().trim() === sourceType){
+                b.expenseType = targetType;
+                b.status = 'pending';
+                b.clearBatch = '';
+                b.clearedAt = null;
+                await app.db.put('bills', b.id, b);
+                moved++;
+              }
+              if(app.ui.selectedAdvanceBills) app.ui.selectedAdvanceBills.delete(b.id);
+              if(app.ui.selectedHospitalBills) app.ui.selectedHospitalBills.delete(b.id);
+            }
+            app.ui.showToast(`Moved ${moved} bill(s) to ${targetLabel} Bills!`);
+            await app.syncState();
+          }catch(e){ app.ui.showToast('Move failed: '+(e.message||e),'error'); }
+        }
+      );
+    },
     async clearAdvanceBill(id){
       const bill=app.state.bills.find(b=>b.id===id);
       if(!bill){ app.ui.showToast('Bill not found','error'); return; }
@@ -5199,6 +5241,8 @@ const app = {
       if(tEl) tEl.textContent = n ? `• ${app.ui.formatCurrency(total)}` : '';
       const btn=document.getElementById('btn-batch-clear');
       if(btn) btn.disabled = !n;
+      const mvBtn=document.getElementById('btn-move-advance-to-hospital');
+      if(mvBtn) mvBtn.disabled = !n;
       ['select-all-advance-bills','select-all-advance-bills-head'].forEach(hid=>{
         const h=document.getElementById(hid); if(!h) return;
         const all=app.state.bills.filter(b=>String(b.expenseType||'').toLowerCase().trim()==='advance' && b.status!=='adv_cleared');
@@ -5802,6 +5846,8 @@ const app = {
       if(tEl) tEl.textContent = n ? `• ${app.ui.formatCurrency(total)}` : '';
       const btn=document.getElementById('btn-hospital-batch-clear');
       if(btn) btn.disabled = !n;
+      const mvBtn=document.getElementById('btn-move-hospital-to-advance');
+      if(mvBtn) mvBtn.disabled = !n;
       ['select-all-hospital-bills','select-all-hospital-bills-head'].forEach(hid=>{
         const h=document.getElementById(hid); if(!h) return;
         const all=app.state.bills.filter(b=>String(b.expenseType||'').toLowerCase().trim()==='hospital' && b.status!=='hosp_cleared');
