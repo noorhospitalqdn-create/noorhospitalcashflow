@@ -60,7 +60,7 @@
   </style>
 
   <!-- Main Stylesheet (Versioned for cache-busting) -->
-  <link rel="stylesheet" href="assets/app.css?v=20261118_4">
+  <link rel="stylesheet" href="assets/app.css?v=20261208_1">
   <link rel="stylesheet" href="assets/staff-receipts.css?v=20261010_17">
   <link rel="stylesheet" href="assets/cash-borrow.css?v=20261013_10">
   <link rel="stylesheet" href="assets/notepad.css?v=20261014_27">
@@ -70,7 +70,7 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261207_1" defer></script>
+  <script src="assets/app.js?v=20261208_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261205_1" defer></script>
@@ -1167,10 +1167,25 @@
             <button class="btn btn-secondary btn-sm" onclick="app.ui.clearFilters('advance-cleared')">Clear</button>
           </div>
 
+          <div class="batch-action-bar" id="advance-cleared-export-bar" style="border-left:3px solid var(--success)">
+            <label class="batch-select-all">
+              <input type="checkbox" id="select-all-advance-cleared" title="Select all rows in this list" onchange="app.ui.toggleSelectAllAdvanceCleared(this.checked)">
+              <span>Select All</span>
+            </label>
+            <span class="batch-count-badge" id="selected-advance-cleared-count">0 selected</span>
+            <span class="batch-total-badge" id="selected-advance-cleared-total"></span>
+            <button class="btn btn-secondary btn-sm" id="btn-cleared-export-advance" onclick="app.ui.openBillPaymentFormForCleared('advance')" disabled title="Open Bill Payment Request Form with the selected bills. Batch names, locks and clear dates are not changed.">
+              <span>Bill Payment Form</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="app.ui.clearAdvanceClearedSelection()">Unselect</button>
+            <span class="text-muted" style="font-size:0.75rem">Export only — batch, lock and clear date stay unchanged.</span>
+          </div>
+
           <div class="card overflow-x" style="border-left:3px solid var(--success)">
             <table class="data-table" id="table-advance-cleared">
               <thead>
                 <tr>
+                  <th class="text-center" style="width: 36px; padding: 12px 6px;"><input type="checkbox" id="select-all-advance-cleared-head" title="Select all" onchange="app.ui.toggleSelectAllAdvanceCleared(this.checked)"></th>
                   <th style="width: 100px;">Date</th>
                   <th style="width: 120px;">Bill Number</th>
                   <th style="min-width: 160px;">Vendor Name</th>
@@ -1305,10 +1320,25 @@
             <button class="btn btn-secondary btn-sm" onclick="app.ui.clearFilters('hospital-cleared')">Clear</button>
           </div>
 
+          <div class="batch-action-bar" id="hospital-cleared-export-bar" style="border-left:3px solid var(--success)">
+            <label class="batch-select-all">
+              <input type="checkbox" id="select-all-hospital-cleared" title="Select all rows in this list" onchange="app.ui.toggleSelectAllHospitalCleared(this.checked)">
+              <span>Select All</span>
+            </label>
+            <span class="batch-count-badge" id="selected-hospital-cleared-count">0 selected</span>
+            <span class="batch-total-badge" id="selected-hospital-cleared-total"></span>
+            <button class="btn btn-secondary btn-sm" id="btn-cleared-export-hospital" onclick="app.ui.openBillPaymentFormForCleared('hospital')" disabled title="Open Bill Payment Request Form with the selected bills. Batch names, locks and clear dates are not changed.">
+              <span>Bill Payment Form</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="app.ui.clearHospitalClearedSelection()">Unselect</button>
+            <span class="text-muted" style="font-size:0.75rem">Export only — batch, lock and clear date stay unchanged.</span>
+          </div>
+
           <div class="card overflow-x" style="border-left:3px solid var(--success)">
             <table class="data-table" id="table-hospital-cleared">
               <thead>
                 <tr>
+                  <th class="text-center" style="width: 36px; padding: 12px 6px;"><input type="checkbox" id="select-all-hospital-cleared-head" title="Select all" onchange="app.ui.toggleSelectAllHospitalCleared(this.checked)"></th>
                   <th style="width: 100px;">Date</th>
                   <th style="width: 120px;">Bill Number</th>
                   <th style="min-width: 160px;">Vendor Name</th>

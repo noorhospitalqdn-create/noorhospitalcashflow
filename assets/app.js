@@ -1898,6 +1898,8 @@ const app = {
     },
     selectedAdvanceBills:new Set(),
     selectedHospitalBills:new Set(),
+    selectedAdvanceCleared:new Set(),
+    selectedHospitalCleared:new Set(),
     /** Pages whose lists are grouped by Head (A→Z) by default. */
     headFirstPages:['bills','advance-bills','advance-cleared','hospital-cleared'],
     defaultSort(page){
@@ -5696,6 +5698,119 @@ const app = {
       }
     },
 
+    /* ===== Bill Sayer (cleared) → Bill Payment Request Form =====
+       This selection exists ONLY to export rows to the payment form. Nothing
+       here changes a bill's status, batch name, lock or clear date. */
+    toggleAdvanceClearedSelect(id, checked){
+      if(!app.ui.selectedAdvanceCleared) app.ui.selectedAdvanceCleared = new Set();
+      if(checked) app.ui.selectedAdvanceCleared.add(id);
+      else app.ui.selectedAdvanceCleared.delete(id);
+      app.ui.updateAdvanceClearedBar();
+      try{ if(app.mobile && app.mobile.renderAdvanceClearedCards) app.mobile.renderAdvanceClearedCards(); }catch(e){}
+    },
+    toggleSelectAllAdvanceCleared(checked){
+      if(!app.ui.selectedAdvanceCleared) app.ui.selectedAdvanceCleared = new Set();
+      if(checked){
+        const rows = app.ui.getFiltered(app.state.bills,'advance-cleared')
+          .filter(b=>String(b.expenseType||'').toLowerCase().trim()==='advance' && b.status==='adv_cleared');
+        rows.forEach(b=>app.ui.selectedAdvanceCleared.add(b.id));
+      } else { app.ui.selectedAdvanceCleared.clear(); }
+      app.ui.renderAdvanceClearedTable();
+      try{ if(app.mobile && app.mobile.renderAdvanceClearedCards) app.mobile.renderAdvanceClearedCards(); }catch(e){}
+      app.ui.updateAdvanceClearedBar();
+    },
+    clearAdvanceClearedSelection(){
+      if(app.ui.selectedAdvanceCleared) app.ui.selectedAdvanceCleared.clear();
+      app.ui.renderAdvanceClearedTable();
+      try{ if(app.mobile && app.mobile.renderAdvanceClearedCards) app.mobile.renderAdvanceClearedCards(); }catch(e){}
+      app.ui.updateAdvanceClearedBar();
+    },
+    getSelectedAdvanceCleared(){
+      if(!app.ui.selectedAdvanceCleared) app.ui.selectedAdvanceCleared = new Set();
+      const ids=[...app.ui.selectedAdvanceCleared];
+      const out=ids.map(id=>app.state.bills.find(b=>b.id===id))
+        .filter(b=>b && String(b.expenseType||'').toLowerCase().trim()==='advance' && b.status==='adv_cleared');
+      try{ return app.ui.sortBillsLikeRegister(out,'advance-cleared'); }catch(_){ return out; }
+    },
+    updateAdvanceClearedBar(){
+      const sel=app.ui.getSelectedAdvanceCleared();
+      const n=sel.length;
+      const total=sel.reduce((s,b)=>s+(Number(b.amount)||0),0);
+      const cEl=document.getElementById('selected-advance-cleared-count');
+      if(cEl) cEl.textContent = n ? `${n} selected` : '0 selected';
+      const tEl=document.getElementById('selected-advance-cleared-total');
+      if(tEl) tEl.textContent = n ? `• ${app.ui.formatCurrency(total)}` : '';
+      const btn=document.getElementById('btn-cleared-export-advance');
+      if(btn) btn.disabled = !n;
+      const rows=app.ui.getFiltered(app.state.bills,'advance-cleared')
+        .filter(b=>String(b.expenseType||'').toLowerCase().trim()==='advance' && b.status==='adv_cleared');
+      const chosen = app.ui.selectedAdvanceCleared || new Set();
+      const allSel = rows.length>0 && rows.every(b=>chosen.has(b.id));
+      const someSel = rows.some(b=>chosen.has(b.id));
+      ['select-all-advance-cleared','select-all-advance-cleared-head'].forEach(hid=>{
+        const h=document.getElementById(hid); if(!h) return;
+        h.checked = allSel;
+        h.indeterminate = !allSel && someSel;
+      });
+    },
+    toggleHospitalClearedSelect(id, checked){
+      if(!app.ui.selectedHospitalCleared) app.ui.selectedHospitalCleared = new Set();
+      if(checked) app.ui.selectedHospitalCleared.add(id);
+      else app.ui.selectedHospitalCleared.delete(id);
+      app.ui.updateHospitalClearedBar();
+      try{ if(app.mobile && app.mobile.renderHospitalClearedCards) app.mobile.renderHospitalClearedCards(); }catch(e){}
+    },
+    toggleSelectAllHospitalCleared(checked){
+      if(!app.ui.selectedHospitalCleared) app.ui.selectedHospitalCleared = new Set();
+      if(checked){
+        const rows = app.ui.getFiltered(app.state.bills,'hospital-cleared')
+          .filter(b=>String(b.expenseType||'').toLowerCase().trim()==='hospital' && b.status==='hosp_cleared');
+        rows.forEach(b=>app.ui.selectedHospitalCleared.add(b.id));
+      } else { app.ui.selectedHospitalCleared.clear(); }
+      app.ui.renderHospitalClearedTable();
+      try{ if(app.mobile && app.mobile.renderHospitalClearedCards) app.mobile.renderHospitalClearedCards(); }catch(e){}
+      app.ui.updateHospitalClearedBar();
+    },
+    clearHospitalClearedSelection(){
+      if(app.ui.selectedHospitalCleared) app.ui.selectedHospitalCleared.clear();
+      app.ui.renderHospitalClearedTable();
+      try{ if(app.mobile && app.mobile.renderHospitalClearedCards) app.mobile.renderHospitalClearedCards(); }catch(e){}
+      app.ui.updateHospitalClearedBar();
+    },
+    getSelectedHospitalCleared(){
+      if(!app.ui.selectedHospitalCleared) app.ui.selectedHospitalCleared = new Set();
+      const ids=[...app.ui.selectedHospitalCleared];
+      const out=ids.map(id=>app.state.bills.find(b=>b.id===id))
+        .filter(b=>b && String(b.expenseType||'').toLowerCase().trim()==='hospital' && b.status==='hosp_cleared');
+      try{ return app.ui.sortBillsLikeRegister(out,'hospital-cleared'); }catch(_){ return out; }
+    },
+    updateHospitalClearedBar(){
+      const sel=app.ui.getSelectedHospitalCleared();
+      const n=sel.length;
+      const total=sel.reduce((s,b)=>s+(Number(b.amount)||0),0);
+      const cEl=document.getElementById('selected-hospital-cleared-count');
+      if(cEl) cEl.textContent = n ? `${n} selected` : '0 selected';
+      const tEl=document.getElementById('selected-hospital-cleared-total');
+      if(tEl) tEl.textContent = n ? `• ${app.ui.formatCurrency(total)}` : '';
+      const btn=document.getElementById('btn-cleared-export-hospital');
+      if(btn) btn.disabled = !n;
+      const rows=app.ui.getFiltered(app.state.bills,'hospital-cleared')
+        .filter(b=>String(b.expenseType||'').toLowerCase().trim()==='hospital' && b.status==='hosp_cleared');
+      const chosen = app.ui.selectedHospitalCleared || new Set();
+      const allSel = rows.length>0 && rows.every(b=>chosen.has(b.id));
+      const someSel = rows.some(b=>chosen.has(b.id));
+      ['select-all-hospital-cleared','select-all-hospital-cleared-head'].forEach(hid=>{
+        const h=document.getElementById(hid); if(!h) return;
+        h.checked = allSel;
+        h.indeterminate = !allSel && someSel;
+      });
+    },
+    openBillPaymentFormForCleared(type){
+      const sel = type === 'hospital' ? app.ui.getSelectedHospitalCleared() : app.ui.getSelectedAdvanceCleared();
+      if(!sel.length){ app.ui.showToast('Tick at least one cleared bill first.','warning'); return; }
+      // Export only: batch names, status and clear dates are never modified.
+      app.vendors.openBillPaymentFormFor(type, sel, type === 'hospital' ? 'hospital-cleared' : 'advance-cleared');
+    },
     renderAdvanceClearedTable(){
       const list=document.getElementById('list-advance-cleared');
       if(!list) return;
@@ -5731,7 +5846,8 @@ const app = {
       const navBadge=document.getElementById('sidebar-advance-cleared-badge'); if(navBadge) navBadge.textContent=filtered.length;
       if(!filtered.length){
         const f=app.ui.filters['advance-cleared']; const isF=f && (f.search||f.from||f.to||f.head||f.batch);
-        list.innerHTML=`<tr><td colspan="8" class="text-center text-muted">${isF?'No records match filter.':'No cleared bills yet. Clear bills from Muhasib Bills via ✓ Adv Clear.'}</td></tr>`;
+        list.innerHTML=`<tr><td colspan="9" class="text-center text-muted">${isF?'No records match filter.':'No cleared bills yet. Clear bills from Muhasib Bills via ✓ Adv Clear.'}</td></tr>`;
+        try{ app.ui.updateAdvanceClearedBar(); }catch(e){}
         return;
       }
       const pageMeta = app.ui.sliceList('advance-cleared', filtered);
@@ -5739,10 +5855,12 @@ const app = {
         const isDirect=!bill.slipId;
         const note=isDirect?'Direct':'From Slip';
         const headTxt=app.ui.escapeHTML(bill.head||bill.category||'-');
+        const isSel=app.ui.selectedAdvanceCleared && app.ui.selectedAdvanceCleared.has(bill.id);
         const batchHtml = bill.clearBatch
           ? `<span class="batch-badge" style="font-size:0.75rem;padding:3px 8px;border-radius:6px;">${app.ui.isBillLocked(bill) ? '🔒 ' : ''}${app.ui.escapeHTML(bill.clearBatch)}</span>`
           : `<span class="batch-badge-unassigned" style="font-size:0.75rem;padding:3px 8px;border-radius:6px;">No Batch</span>`;
-        return `<tr>
+        return `<tr class="${isSel?'row-selected':''}">
+          <td class="text-center" onclick="event.stopPropagation()"><input type="checkbox" class="row-check" ${isSel?'checked':''} onchange="app.ui.toggleAdvanceClearedSelect(${bill.id},this.checked)" title="Select to export to Bill Payment Form"></td>
           <td class="num-val" style="white-space:nowrap">${app.ui.formatDate(bill.date)}</td>
           <td class="num-val text-bold font-mono">${app.ui.escapeHTML(bill.billNumber)}<span class="text-muted text-xs block font-normal" style="display:block;font-size:0.72rem;font-weight:normal;margin-top:2px;">${note}</span></td>
           <td style="font-weight:600;">${app.ui.escapeHTML(bill.vendor)}</td>
@@ -5752,7 +5870,8 @@ const app = {
           <td style="font-size:0.84rem;color:var(--text-muted);">${app.ui.escapeHTML(bill.remarks||'-')}</td>
           <td class="text-center"><div class="bill-actions"><button type="button" class="bill-act undo" title="Move back to Muhasib Bills" onclick="app.ui.undoAdvanceClear(${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button><button type="button" class="bill-act move" title="Move to another batch" onclick="app.ui.openMoveBillBatchModal(${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg></button><button type="button" class="bill-act" title="Edit" onclick="app.ui.initiateEdit('bills', ${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" class="bill-act del" title="Delete" onclick="app.db.promptDelete('bills', ${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></td>
         </tr>`;
-      }).join('') + app.ui.pagerHTML('advance-cleared', pageMeta, 8);
+      }).join('') + app.ui.pagerHTML('advance-cleared', pageMeta, 9);
+      try{ app.ui.updateAdvanceClearedBar(); }catch(e){}
     },
     renderBillsTable() {
       const list=document.getElementById('list-bills');
@@ -5968,7 +6087,8 @@ const app = {
       const navBadge=document.getElementById('sidebar-hospital-cleared-badge'); if(navBadge) navBadge.textContent=filtered.length;
       if(!filtered.length){
         const f=app.ui.filters['hospital-cleared']; const isF=f && (f.search||f.from||f.to||f.head||f.batch);
-        list.innerHTML=`<tr><td colspan="8" class="text-center text-muted">${isF?'No records match filter.':'No cleared hospital bills yet. Clear bills from Hospital Bills via ✓.'}</td></tr>`;
+        list.innerHTML=`<tr><td colspan="9" class="text-center text-muted">${isF?'No records match filter.':'No cleared hospital bills yet. Clear bills from Hospital Bills via ✓.'}</td></tr>`;
+        try{ app.ui.updateHospitalClearedBar(); }catch(e){}
         return;
       }
       const pageMeta = app.ui.sliceList('hospital-cleared', filtered);
@@ -5976,10 +6096,12 @@ const app = {
         const isDirect=!bill.slipId;
         const note=isDirect?'Direct':'From Slip';
         const headTxt=app.ui.escapeHTML(bill.head||bill.category||'-');
+        const isSel=app.ui.selectedHospitalCleared && app.ui.selectedHospitalCleared.has(bill.id);
         const batchHtml = bill.clearBatch
           ? `<span class="batch-badge" style="font-size:0.75rem;padding:3px 8px;border-radius:6px;">${app.ui.isBillLocked(bill) ? '🔒 ' : ''}${app.ui.escapeHTML(bill.clearBatch)}</span>`
           : `<span class="batch-badge-unassigned" style="font-size:0.75rem;padding:3px 8px;border-radius:6px;">No Batch</span>`;
-        return `<tr>
+        return `<tr class="${isSel?'row-selected':''}">
+          <td class="text-center" onclick="event.stopPropagation()"><input type="checkbox" class="row-check" ${isSel?'checked':''} onchange="app.ui.toggleHospitalClearedSelect(${bill.id},this.checked)" title="Select to export to Bill Payment Form"></td>
           <td class="num-val" style="white-space:nowrap">${app.ui.formatDate(bill.date)}</td>
           <td class="num-val text-bold font-mono">${app.ui.escapeHTML(bill.billNumber)}<span class="text-muted text-xs block font-normal" style="display:block;font-size:0.72rem;font-weight:normal;margin-top:2px;">${note}</span></td>
           <td style="font-weight:600;">${app.ui.escapeHTML(bill.vendor)}</td>
@@ -5989,7 +6111,8 @@ const app = {
           <td style="font-size:0.84rem;color:var(--text-muted);">${app.ui.escapeHTML(bill.remarks||'-')}</td>
           <td class="text-center"><div class="bill-actions"><button type="button" class="bill-act undo" title="Move back to Hospital Bills" onclick="app.ui.undoHospitalClear(${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button><button type="button" class="bill-act move" title="Move to another batch" onclick="app.ui.openMoveBillBatchModal(${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg></button><button type="button" class="bill-act" title="Edit" onclick="app.ui.initiateEdit('bills', ${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" class="bill-act del" title="Delete" onclick="app.db.promptDelete('bills', ${bill.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></td>
         </tr>`;
-      }).join('') + app.ui.pagerHTML('hospital-cleared', pageMeta, 8);
+      }).join('') + app.ui.pagerHTML('hospital-cleared', pageMeta, 9);
+      try{ app.ui.updateHospitalClearedBar(); }catch(e){}
     },
 
     openAccountsModal() {
@@ -7423,8 +7546,10 @@ const app = {
 
     // Opens the Bill Payment Request Form pre-filled with the bills currently
     // selected (checkboxes) in a bills panel. type: 'advance' | 'hospital'
-    openBillPaymentFormFor(type) {
-      const sel = type === 'hospital' ? app.ui.getSelectedHospitalBills() : app.ui.getSelectedAdvanceBills();
+    openBillPaymentFormFor(type, explicitList, pageKey) {
+      const sel = (Array.isArray(explicitList) && explicitList.length)
+        ? explicitList
+        : (type === 'hospital' ? app.ui.getSelectedHospitalBills() : app.ui.getSelectedAdvanceBills());
       if (!sel || !sel.length) {
         app.ui.showToast('Please select at least one bill first (tick the checkboxes).', 'warning');
         return;
@@ -7432,7 +7557,7 @@ const app = {
       // Rows in the form must follow the register list sequence (filter + sort),
       // not the order the checkboxes happened to be ticked.
       let ordered = sel;
-      try { ordered = app.ui.sortBillsLikeRegister(sel, type === 'hospital' ? 'bills' : 'advance-bills'); } catch (_) {}
+      try { ordered = app.ui.sortBillsLikeRegister(sel, pageKey || (type === 'hospital' ? 'bills' : 'advance-bills')); } catch (_) {}
       try {
         // Reuse the same vendor/heads payload as the standalone form
         const vendors = app.vendors.getUniqueVendors().map(v => ({
@@ -13419,7 +13544,7 @@ tfoot .r{text-align:right;}
           const label=bill.pendingUpload?'⏳ Syncing':(bill.fileType==='application/pdf'?'📄 PDF':'📷 Image');
           attachmentHtml=`<span class="attachment-badge ${syncClass}" onclick="app.attachments.viewAttachment('bills', ${bill.id})" style="cursor:pointer;">${label}</span>`;
         } else { attachmentHtml=`<span class="source-tag" style="opacity:0.6">No Attachment</span>`; }
-        return `<div class="mobile-record-card" style="border-left:3px solid var(--success)"><div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.7rem;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:0.78rem;font-weight:700;color:#15803d"><span style="cursor:pointer" onclick="app.ui.openRenameBatchModal('advance','${app.ui.escapeHTML(bill.clearBatch||'')}')" title="Click to rename batch">${bill.clearBatch ? `Batch: ${app.ui.escapeHTML(bill.clearBatch)} ✏️` : 'Without Batch 🏷️'}</span></div><div class="mobile-card-header"><div style="min-width:0;flex:1"><div class="mobile-card-title" style="white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.vendor)}</div><div class="mobile-card-date">#${app.ui.escapeHTML(bill.billNumber)} • ${app.ui.formatDate(bill.date)}</div></div><div class="mobile-card-amount outflow" style="font-size:1rem">-${app.ui.formatCurrency(bill.amount)}</div></div><div class="mobile-card-meta" style="gap:0.4rem">${bill.labelId ? `<span class="source-tag font-mono" style="font-size:0.7rem;letter-spacing:0.5px">${app.ui.escapeHTML(bill.labelId)}</span>` : ''}<span class="source-tag">${note}</span><span class="source-tag" style="background:var(--success-light,#dcfce7);color:var(--success)">✓ Cleared</span>${attachmentHtml}</div><div style="display:flex;flex-direction:column;gap:0.35rem;background:var(--bg-app);border:1px solid var(--border-color);border-radius:8px;padding:0.6rem 0.7rem"><div class="mobile-card-row"><span class="mobile-card-label">Vendor</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.vendor)}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Head</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.head||bill.category||'-')}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Amount</span><span class="mobile-card-val" style="color:var(--error)">${app.ui.formatCurrency(bill.amount)}</span></div>${bill.remarks?`<div style="border-top:1px dashed var(--border-color);padding-top:0.35rem;margin-top:0.15rem"><span class="mobile-card-label">Remarks</span><div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.remarks)}</div></div>`:''}</div><div class="mobile-card-footer" style="flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="app.ui.undoAdvanceClear(${bill.id})" style="flex:1">↩ Undo</button><button class="btn btn-secondary btn-sm" onclick="app.ui.openMoveBillBatchModal(${bill.id})" style="flex:1" title="Move to another batch">⇄ Move Batch</button><button class="btn btn-secondary btn-sm btn-edit-action" onclick="app.ui.initiateEdit('bills', ${bill.id})" style="flex:1">Edit</button><button class="btn btn-secondary btn-sm text-error" onclick="app.db.promptDelete('bills', ${bill.id})" style="flex:1">Delete</button></div></div>`;
+        return `<div class="mobile-record-card ${app.ui.selectedAdvanceCleared && app.ui.selectedAdvanceCleared.has(bill.id)?'card-selected':''}" style="border-left:3px solid var(--success)"><div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.7rem;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:0.78rem;font-weight:700;color:#15803d"><span style="cursor:pointer" onclick="app.ui.openRenameBatchModal('advance','${app.ui.escapeHTML(bill.clearBatch||'')}')" title="Click to rename batch">${bill.clearBatch ? `Batch: ${app.ui.escapeHTML(bill.clearBatch)} ✏️` : 'Without Batch 🏷️'}</span><label style="margin-left:auto;display:flex;align-items:center;gap:0.35rem;cursor:pointer" onclick="event.stopPropagation()"><input type="checkbox" style="width:16px;height:16px;accent-color:#16a34a" ${app.ui.selectedAdvanceCleared && app.ui.selectedAdvanceCleared.has(bill.id)?'checked':''} onchange="app.ui.toggleAdvanceClearedSelect(${bill.id},this.checked)"> Select</label></div><div class="mobile-card-header"><div style="min-width:0;flex:1"><div class="mobile-card-title" style="white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.vendor)}</div><div class="mobile-card-date">#${app.ui.escapeHTML(bill.billNumber)} • ${app.ui.formatDate(bill.date)}</div></div><div class="mobile-card-amount outflow" style="font-size:1rem">-${app.ui.formatCurrency(bill.amount)}</div></div><div class="mobile-card-meta" style="gap:0.4rem">${bill.labelId ? `<span class="source-tag font-mono" style="font-size:0.7rem;letter-spacing:0.5px">${app.ui.escapeHTML(bill.labelId)}</span>` : ''}<span class="source-tag">${note}</span><span class="source-tag" style="background:var(--success-light,#dcfce7);color:var(--success)">✓ Cleared</span>${attachmentHtml}</div><div style="display:flex;flex-direction:column;gap:0.35rem;background:var(--bg-app);border:1px solid var(--border-color);border-radius:8px;padding:0.6rem 0.7rem"><div class="mobile-card-row"><span class="mobile-card-label">Vendor</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.vendor)}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Head</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.head||bill.category||'-')}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Amount</span><span class="mobile-card-val" style="color:var(--error)">${app.ui.formatCurrency(bill.amount)}</span></div>${bill.remarks?`<div style="border-top:1px dashed var(--border-color);padding-top:0.35rem;margin-top:0.15rem"><span class="mobile-card-label">Remarks</span><div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.remarks)}</div></div>`:''}</div><div class="mobile-card-footer" style="flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="app.ui.undoAdvanceClear(${bill.id})" style="flex:1">↩ Undo</button><button class="btn btn-secondary btn-sm" onclick="app.ui.openMoveBillBatchModal(${bill.id})" style="flex:1" title="Move to another batch">⇄ Move Batch</button><button class="btn btn-secondary btn-sm btn-edit-action" onclick="app.ui.initiateEdit('bills', ${bill.id})" style="flex:1">Edit</button><button class="btn btn-secondary btn-sm text-error" onclick="app.db.promptDelete('bills', ${bill.id})" style="flex:1">Delete</button></div></div>`;
       }).join('');
     },
     renderBillsCards() {
@@ -13467,7 +13592,7 @@ tfoot .r{text-align:right;}
           const label=bill.pendingUpload?'⏳ Syncing':(bill.fileType==='application/pdf'?'📄 PDF':'📷 Image');
           attachmentHtml=`<span class="attachment-badge ${syncClass}" onclick="app.attachments.viewAttachment('bills', ${bill.id})" style="cursor:pointer;">${label}</span>`;
         } else { attachmentHtml=`<span class="source-tag" style="opacity:0.6">No Attachment</span>`; }
-        return `<div class="mobile-record-card" style="border-left:3px solid var(--success)"><div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.7rem;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:0.78rem;font-weight:700;color:#15803d"><span style="cursor:pointer" onclick="app.ui.openRenameBatchModal('hospital','${app.ui.escapeHTML(bill.clearBatch||'')}')" title="Click to rename batch">${bill.clearBatch ? `Batch: ${app.ui.escapeHTML(bill.clearBatch)} ✏️` : 'Without Batch 🏷️'}</span></div><div class="mobile-card-header"><div style="min-width:0;flex:1"><div class="mobile-card-title" style="white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.vendor)}</div><div class="mobile-card-date">#${app.ui.escapeHTML(bill.billNumber)} • ${app.ui.formatDate(bill.date)}</div></div><div class="mobile-card-amount outflow" style="font-size:1rem">-${app.ui.formatCurrency(bill.amount)}</div></div><div class="mobile-card-meta" style="gap:0.4rem">${bill.labelId ? `<span class="source-tag font-mono" style="font-size:0.7rem;letter-spacing:0.5px">${app.ui.escapeHTML(bill.labelId)}</span>` : ''}<span class="source-tag">${note}</span><span class="source-tag" style="background:var(--success-light,#dcfce7);color:var(--success)">✓ Cleared</span>${attachmentHtml}</div><div style="display:flex;flex-direction:column;gap:0.35rem;background:var(--bg-app);border:1px solid var(--border-color);border-radius:8px;padding:0.6rem 0.7rem"><div class="mobile-card-row"><span class="mobile-card-label">Vendor</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.vendor)}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Head</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.head||bill.category||'-')}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Amount</span><span class="mobile-card-val" style="color:var(--error)">${app.ui.formatCurrency(bill.amount)}</span></div>${bill.remarks?`<div style="border-top:1px dashed var(--border-color);padding-top:0.35rem;margin-top:0.15rem"><span class="mobile-card-label">Remarks</span><div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.remarks)}</div></div>`:''}</div><div class="mobile-card-footer" style="flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="app.ui.undoHospitalClear(${bill.id})" style="flex:1">↩ Undo</button><button class="btn btn-secondary btn-sm" onclick="app.ui.openMoveBillBatchModal(${bill.id})" style="flex:1" title="Move to another batch">⇄ Move Batch</button><button class="btn btn-secondary btn-sm btn-edit-action" onclick="app.ui.initiateEdit('bills', ${bill.id})" style="flex:1">Edit</button><button class="btn btn-secondary btn-sm text-error" onclick="app.db.promptDelete('bills', ${bill.id})" style="flex:1">Delete</button></div></div>`;
+        return `<div class="mobile-record-card ${app.ui.selectedHospitalCleared && app.ui.selectedHospitalCleared.has(bill.id)?'card-selected':''}" style="border-left:3px solid var(--success)"><div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.7rem;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:0.78rem;font-weight:700;color:#15803d"><span style="cursor:pointer" onclick="app.ui.openRenameBatchModal('hospital','${app.ui.escapeHTML(bill.clearBatch||'')}')" title="Click to rename batch">${bill.clearBatch ? `Batch: ${app.ui.escapeHTML(bill.clearBatch)} ✏️` : 'Without Batch 🏷️'}</span><label style="margin-left:auto;display:flex;align-items:center;gap:0.35rem;cursor:pointer" onclick="event.stopPropagation()"><input type="checkbox" style="width:16px;height:16px;accent-color:#16a34a" ${app.ui.selectedHospitalCleared && app.ui.selectedHospitalCleared.has(bill.id)?'checked':''} onchange="app.ui.toggleHospitalClearedSelect(${bill.id},this.checked)"> Select</label></div><div class="mobile-card-header"><div style="min-width:0;flex:1"><div class="mobile-card-title" style="white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.vendor)}</div><div class="mobile-card-date">#${app.ui.escapeHTML(bill.billNumber)} • ${app.ui.formatDate(bill.date)}</div></div><div class="mobile-card-amount outflow" style="font-size:1rem">-${app.ui.formatCurrency(bill.amount)}</div></div><div class="mobile-card-meta" style="gap:0.4rem">${bill.labelId ? `<span class="source-tag font-mono" style="font-size:0.7rem;letter-spacing:0.5px">${app.ui.escapeHTML(bill.labelId)}</span>` : ''}<span class="source-tag">${note}</span><span class="source-tag" style="background:var(--success-light,#dcfce7);color:var(--success)">✓ Cleared</span>${attachmentHtml}</div><div style="display:flex;flex-direction:column;gap:0.35rem;background:var(--bg-app);border:1px solid var(--border-color);border-radius:8px;padding:0.6rem 0.7rem"><div class="mobile-card-row"><span class="mobile-card-label">Vendor</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.vendor)}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Head</span><span class="mobile-card-val" style="font-size:0.8rem;white-space:normal;text-align:right;max-width:55%">${app.ui.escapeHTML(bill.head||bill.category||'-')}</span></div><div class="mobile-card-row"><span class="mobile-card-label">Amount</span><span class="mobile-card-val" style="color:var(--error)">${app.ui.formatCurrency(bill.amount)}</span></div>${bill.remarks?`<div style="border-top:1px dashed var(--border-color);padding-top:0.35rem;margin-top:0.15rem"><span class="mobile-card-label">Remarks</span><div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;white-space:normal;word-break:break-word">${app.ui.escapeHTML(bill.remarks)}</div></div>`:''}</div><div class="mobile-card-footer" style="flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="app.ui.undoHospitalClear(${bill.id})" style="flex:1">↩ Undo</button><button class="btn btn-secondary btn-sm" onclick="app.ui.openMoveBillBatchModal(${bill.id})" style="flex:1" title="Move to another batch">⇄ Move Batch</button><button class="btn btn-secondary btn-sm btn-edit-action" onclick="app.ui.initiateEdit('bills', ${bill.id})" style="flex:1">Edit</button><button class="btn btn-secondary btn-sm text-error" onclick="app.db.promptDelete('bills', ${bill.id})" style="flex:1">Delete</button></div></div>`;
       }).join('');
     },
 
