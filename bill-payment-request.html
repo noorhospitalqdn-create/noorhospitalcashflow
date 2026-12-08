@@ -587,7 +587,7 @@
         <button id="columnsBtn" type="button" class="px-3 py-1.5 text-xs font-semibold bg-white hover:bg-gray-50 text-gray-800 rounded border border-gray-300 transition" title="Show or hide table columns (also applies to print)" aria-haspopup="true" aria-expanded="false">
           ▦ Columns
         </button>
-        <div id="columnsMenu" class="hidden absolute right-0 top-full mt-1 w-56 bg-white border border-gray-300 rounded-lg shadow-xl p-2 z-[60] text-left">
+        <div id="columnsMenu" class="hidden absolute left-0 top-full mt-1 w-56 max-w-[calc(100vw-1.5rem)] bg-white border border-gray-300 rounded-lg shadow-xl p-2 z-[60] text-left">
           <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wide px-1 pb-1">Show / hide columns</div>
           <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="ind" checked> IND/Vendor</label>
           <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="label" checked> Label ID</label>
@@ -3059,6 +3059,12 @@
       const openMenu = () => {
         menu.classList.remove('hidden');
         btn.setAttribute('aria-expanded', 'true');
+        // Keep the popover fully on screen wherever the button wraps
+        menu.style.left = '0px';
+        const rect = menu.getBoundingClientRect();
+        let shift = Math.max(0, rect.right - (window.innerWidth - 8));
+        shift = Math.min(shift, Math.max(0, rect.left - 8));
+        menu.style.left = (-shift) + 'px';
       };
 
       btn.addEventListener('click', (e) => {
