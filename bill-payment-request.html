@@ -208,6 +208,17 @@
       position: relative;
       overflow: hidden;
     }
+    /* Optional column visibility (chosen from the Columns menu; also applies
+       to print). Body classes keep newly added rows/pages in sync automatically. */
+    body.hide-col-ind [data-col="ind"],
+    body.hide-col-label [data-col="label"],
+    body.hide-col-name [data-col="name"],
+    body.hide-col-head [data-col="head"],
+    body.hide-col-bill [data-col="bill"],
+    body.hide-col-advance [data-col="advance"],
+    body.hide-col-payment [data-col="payment"] {
+      display: none !important;
+    }
     .cell-input, .cell-select {
       width: 100%;
       height: 100%;
@@ -572,6 +583,26 @@
         ⬆ Import Draft
       </button>
       <input id="importDraftFile" type="file" accept=".json,application/json" class="hidden" aria-hidden="true">
+      <div class="relative" id="columnsMenuWrap">
+        <button id="columnsBtn" type="button" class="px-3 py-1.5 text-xs font-semibold bg-white hover:bg-gray-50 text-gray-800 rounded border border-gray-300 transition" title="Show or hide table columns (also applies to print)" aria-haspopup="true" aria-expanded="false">
+          ▦ Columns
+        </button>
+        <div id="columnsMenu" class="hidden absolute right-0 top-full mt-1 w-56 bg-white border border-gray-300 rounded-lg shadow-xl p-2 z-[60] text-left">
+          <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wide px-1 pb-1">Show / hide columns</div>
+          <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="ind" checked> IND/Vendor</label>
+          <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="label" checked> Label ID</label>
+          <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="name" checked> Name</label>
+          <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="head" checked> Head</label>
+          <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="bill" checked> Bill Amount</label>
+          <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="advance" checked> Advance</label>
+          <label class="flex items-center gap-2 px-1 py-1 text-xs font-medium text-gray-800 rounded hover:bg-gray-50 cursor-pointer select-none"><input type="checkbox" class="col-toggle w-3.5 h-3.5 accent-sky-600 cursor-pointer" data-col-toggle="payment" checked> Payment</label>
+          <div class="flex items-center justify-between gap-2 border-t border-gray-200 mt-1 pt-1.5">
+            <button type="button" id="columnsShowAll" class="text-[11px] font-semibold text-sky-700 hover:underline px-1">Show all</button>
+            <button type="button" id="columnsDone" class="text-[11px] font-semibold text-gray-500 hover:underline px-1">Done</button>
+          </div>
+          <div class="text-[10.5px] leading-snug text-gray-500 px-1 pt-1">Hidden columns also stay hidden when you print.</div>
+        </div>
+      </div>
       <button id="printBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold bg-neutral-800 hover:bg-neutral-900 text-white rounded shadow-sm transition">
         Print / Save PDF
       </button>
@@ -637,13 +668,13 @@
       <table class="payment-table" id="paymentTable">
         <thead>
           <tr>
-            <th style="width: 12%;">IND/Vendor</th>
-            <th style="width: 11%;">Label ID</th>
-            <th style="width: 24%;">Name</th>
-            <th style="width: 21%;">Head</th>
-            <th style="width: 11%;">Bill Amount</th>
-            <th style="width: 10%;">Advance</th>
-            <th style="width: 11%;">Payment</th>
+            <th data-col="ind" style="width: 12%;">IND/Vendor</th>
+            <th data-col="label" style="width: 11%;">Label ID</th>
+            <th data-col="name" style="width: 24%;">Name</th>
+            <th data-col="head" style="width: 21%;">Head</th>
+            <th data-col="bill" style="width: 11%;">Bill Amount</th>
+            <th data-col="advance" style="width: 10%;">Advance</th>
+            <th data-col="payment" style="width: 11%;">Payment</th>
           </tr>
         </thead>
         <tbody id="paymentTableBody">
@@ -652,9 +683,9 @@
         <tfoot id="paymentTableFoot">
           <tr class="table-total-row">
             <td colspan="4" class="table-total-label">Total</td>
-            <td class="table-total-cell" data-total="bill">0.00</td>
-            <td class="table-total-cell" data-total="advance">0.00</td>
-            <td class="table-total-cell" data-total="payment">0.00</td>
+            <td class="table-total-cell" data-col="bill" data-total="bill">0.00</td>
+            <td class="table-total-cell" data-col="advance" data-total="advance">0.00</td>
+            <td class="table-total-cell" data-col="payment" data-total="payment">0.00</td>
           </tr>
         </tfoot>
       </table>
@@ -874,6 +905,68 @@
         } else if (val === oldPfx) {
           inp.value = pfx;
         }
+      });
+    }
+
+    /* ===== Optional table columns (show / hide from the "Columns" menu) =====
+       Every header, body and total cell carries data-col="key". Hiding a column
+       only adds a body class, so it disappears on screen AND in print, and any
+       row/page created afterwards is hidden automatically. The remaining
+       columns share the full width again (their original proportions). */
+    const COLUMN_DEFS = [
+      { key: 'ind',     label: 'IND/Vendor',  pct: 12 },
+      { key: 'label',   label: 'Label ID',    pct: 11 },
+      { key: 'name',    label: 'Name',        pct: 24 },
+      { key: 'head',    label: 'Head',        pct: 21 },
+      { key: 'bill',    label: 'Bill Amount', pct: 11 },
+      { key: 'advance', label: 'Advance',     pct: 10 },
+      { key: 'payment', label: 'Payment',     pct: 11 }
+    ];
+    const COLUMN_HIDE_KEY = 'noor_payment_form_hidden_columns';
+
+    function getHiddenColumns() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(COLUMN_HIDE_KEY) || '[]');
+        if (!Array.isArray(raw)) return new Set();
+        return new Set(raw.filter(k => COLUMN_DEFS.some(c => c.key === k)));
+      } catch (_) { return new Set(); }
+    }
+
+    function setHiddenColumns(list) {
+      try { localStorage.setItem(COLUMN_HIDE_KEY, JSON.stringify(list)); } catch (_) {}
+    }
+
+    function applyColumnVisibility() {
+      const hidden = getHiddenColumns();
+      COLUMN_DEFS.forEach(c => {
+        document.body.classList.toggle('hide-col-' + c.key, hidden.has(c.key));
+        const box = document.querySelector('[data-col-toggle="' + c.key + '"]');
+        if (box) box.checked = !hidden.has(c.key);
+      });
+
+      const visible = COLUMN_DEFS.filter(c => !hidden.has(c.key));
+      const sum = visible.reduce((s, c) => s + c.pct, 0) || 1;
+
+      document.querySelectorAll('table.payment-table').forEach(tbl => {
+        COLUMN_DEFS.forEach(c => {
+          const th = tbl.querySelector('thead th[data-col="' + c.key + '"]');
+          if (th) th.style.width = hidden.has(c.key) ? '' : ((c.pct / sum) * 100).toFixed(3) + '%';
+        });
+        // "Total" label spans however many of the first four columns are visible
+        const label = tbl.querySelector('.table-total-label');
+        if (label) {
+          const left = COLUMN_DEFS.slice(0, 4).filter(c => !hidden.has(c.key)).length;
+          if (left > 0) { label.style.display = ''; label.colSpan = left; }
+          else { label.style.display = 'none'; label.colSpan = 1; }
+        }
+      });
+
+      // Print-fit maths must use the new widths (Bill / Advance / Payment)
+      visible.forEach(c => { COLUMN_PCT[c.key] = c.pct / sum; });
+
+      updateSummaryTotals();
+      requestAnimationFrame(() => {
+        try { fitAllRows(); fitAmountInputs(); } catch (_) {}
       });
     }
 
@@ -2193,7 +2286,7 @@
     function createRow(index) {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td>
+        <td data-col="ind">
           <select aria-label="IND or Vendor row ${index}" class="cell-select ind-vendor-select">
             <option value=""></option>
             <option value="IND">IND</option>
@@ -2204,25 +2297,25 @@
           <button type="button" class="custom-id-clear no-print" aria-label="Clear custom ID" tabindex="-1">&#10005;</button>
           <span class="vid-badge"></span>
         </td>
-        <td>
+        <td data-col="label">
           <input type="text" aria-label="Label ID row ${index}" class="cell-input label-id-input font-mono" placeholder="${getDeptPrefix()}" />
         </td>
-        <td>
+        <td data-col="name">
           <select aria-label="Name row ${index}" class="cell-select name-select" style="display:none"></select>
           <input type="text" aria-label="Name row ${index}" class="cell-input name-input" style="display:none" />
         </td>
-        <td>
+        <td data-col="head">
           <select aria-label="Head row ${index}" class="cell-select head-row-select">
             <option value="">Drop Down</option>
           </select>
         </td>
-        <td>
+        <td data-col="bill">
           <input type="text" inputmode="decimal" aria-label="Bill Amount row ${index}" class="cell-input text-right bill-input" />
         </td>
-        <td>
+        <td data-col="advance">
           <input type="text" inputmode="decimal" aria-label="Advance row ${index}" class="cell-input text-right advance-input" />
         </td>
-        <td>
+        <td data-col="payment">
           <input type="text" inputmode="decimal" aria-label="Payment row ${index}" class="cell-input text-right payment-input" />
         </td>
       `;
@@ -2952,6 +3045,54 @@
     })();
 
     initTable(INITIAL_ROWS);
+
+    // ===== Columns menu: show / hide table columns (remembered on this device) =====
+    (function initColumnMenu() {
+      const btn = document.getElementById('columnsBtn');
+      const menu = document.getElementById('columnsMenu');
+      if (!btn || !menu) { applyColumnVisibility(); return; }
+
+      const closeMenu = () => {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      };
+      const openMenu = () => {
+        menu.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+      };
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (menu.classList.contains('hidden')) openMenu(); else closeMenu();
+      });
+      document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target) && !btn.contains(e.target)) closeMenu();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+      });
+
+      document.querySelectorAll('[data-col-toggle]').forEach(box => {
+        box.addEventListener('change', () => {
+          const hidden = getHiddenColumns();
+          if (box.checked) hidden.delete(box.dataset.colToggle);
+          else hidden.add(box.dataset.colToggle);
+          setHiddenColumns([...hidden]);
+          applyColumnVisibility();
+        });
+      });
+
+      const allBtn = document.getElementById('columnsShowAll');
+      if (allBtn) allBtn.addEventListener('click', () => {
+        setHiddenColumns([]);
+        applyColumnVisibility();
+      });
+
+      const doneBtn = document.getElementById('columnsDone');
+      if (doneBtn) doneBtn.addEventListener('click', closeMenu);
+
+      applyColumnVisibility();
+    })();
 
     // ===== Mode → amount behaviour =====
     // Wapasi Peshgi: amount stays in Bill Amount / Advance, Payment stays empty.
