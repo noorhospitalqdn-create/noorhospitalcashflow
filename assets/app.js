@@ -5243,6 +5243,8 @@ const app = {
       if(tEl) tEl.textContent = n ? `• ${app.ui.formatCurrency(total)}` : '';
       const btn=document.getElementById('btn-batch-clear');
       if(btn) btn.disabled = !n;
+      const exBtn=document.getElementById('btn-batch-clear-existing');
+      if(exBtn) exBtn.disabled = !n;
       const mvBtn=document.getElementById('btn-move-advance-to-hospital');
       if(mvBtn) mvBtn.disabled = !n;
       ['select-all-advance-bills','select-all-advance-bills-head'].forEach(hid=>{
@@ -5259,11 +5261,96 @@ const app = {
       const nextN=existing.length+1;
       return `Batch-${String(nextN).padStart(2,'0')} / ${today}`;
     },
-    openBatchClearModal(singleId){
+    /* ===== Bill Sayer (batch) targeting: new vs existing, and merging ===== */
+    // All named Bill Sayers (batches) of one register, A→Z, with counts/totals.
+    getClearedBatchGroups(type){
+      const t = String(type || 'advance').toLowerCase() === 'hospital' ? 'hospital' : 'advance';
+      const status = t === 'hospital' ? 'hosp_cleared' : 'adv_cleared';
+      const map = new Map();
+      (app.state.bills || []).forEach(b => {
+        if (String(b.expenseType || '').toLowerCase().trim() !== t) return;
+        if (b.status !== status) return;
+        const name = String(b.clearBatch || '').trim();
+        if (!name) return;
+        if (!map.has(name)) map.set(name, { name, count: 0, total: 0 });
+        const g = map.get(name);
+        g.count += 1;
+        g.total += Number(b.amount) || 0;
+      });
+      return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    },
+    batchClearUi(type){
+      const isAdv = String(type || 'advance').toLowerCase() !== 'hospital';
+      return {
+        type: isAdv ? 'advance' : 'hospital',
+        isAdv,
+        dialog: isAdv ? 'dialog-batch-clear' : 'dialog-hospital-batch-clear',
+        nameGroup: isAdv ? 'batch-clear-name-group' : 'hospital-batch-clear-name-group',
+        nameInput: isAdv ? 'batch-clear-name' : 'hospital-batch-clear-name',
+        modeNew: isAdv ? 'batch-clear-mode-new' : 'hospital-batch-clear-mode-new',
+        modeExisting: isAdv ? 'batch-clear-mode-existing' : 'hospital-batch-clear-mode-existing',
+        existingGroup: isAdv ? 'batch-existing-group' : 'hospital-batch-existing-group',
+        existingSelect: isAdv ? 'batch-existing-select' : 'hospital-batch-existing-select',
+        existingHint: isAdv ? 'batch-existing-hint' : 'hospital-batch-existing-hint',
+        confirmBtn: isAdv ? 'btn-batch-clear-confirm' : 'btn-hospital-batch-clear-confirm',
+        confirmNewText: isAdv ? 'Confirm Move to Adv Clear' : 'Confirm Move to Bill Sayer'
+      };
+    },
+    populateExistingBatchOptions(type, selectId){
+      const ui = app.ui.batchClearUi(type);
+      const sel = document.getElementById(selectId || ui.existingSelect);
+      if (!sel) return;
+      const groups = app.ui.getClearedBatchGroups(ui.type);
+      const prev = String(sel.value || '');
+      const esc = s => (app.ui.escapeHTML ? app.ui.escapeHTML(String(s)) : String(s));
+      if (!groups.length) {
+        sel.innerHTML = '<option value="">No existing Bill Sayers yet</option>';
+        sel.value = '';
+        return;
+      }
+      sel.innerHTML = '<option value="">Select an existing Bill Sayer…</option>' + groups.map(g => {
+        const lock = app.ui.isBatchLocked(ui.type, g.name) ? ' 🔒' : '';
+        return `<option value="${esc(g.name)}">${esc(g.name)} — ${g.count} bill(s)${lock}</option>`;
+      }).join('');
+      if (groups.some(g => g.name === prev)) sel.value = prev;
+    },
+    onBatchClearModeChange(type){
+      const ui = app.ui.batchClearUi(type);
+      const existing = !!(document.getElementById(ui.modeExisting) && document.getElementById(ui.modeExisting).checked);
+      const nameGroup = document.getElementById(ui.nameGroup);
+      const existingGroup = document.getElementById(ui.existingGroup);
+      if (nameGroup) nameGroup.style.display = existing ? 'none' : '';
+      if (existingGroup) existingGroup.style.display = existing ? '' : 'none';
+      const btn = document.getElementById(ui.confirmBtn);
+      if (btn) btn.textContent = existing ? 'Add to Existing Bill Sayer' : ui.confirmNewText;
+      if (existing) {
+        app.ui.populateExistingBatchOptions(ui.type);
+        app.ui.onBatchExistingChange(ui.type);
+      }
+    },
+    onBatchExistingChange(type){
+      const ui = app.ui.batchClearUi(type);
+      const sel = document.getElementById(ui.existingSelect);
+      const hint = document.getElementById(ui.existingHint);
+      if (!sel || !hint) return;
+      const name = String(sel.value || '').trim();
+      if (!name) { hint.textContent = 'Choose an existing Bill Sayer.'; return; }
+      const g = app.ui.getClearedBatchGroups(ui.type).find(x => x.name === name);
+      const locked = app.ui.isBatchLocked(ui.type, name);
+      hint.textContent = `${g ? g.count : 0} bill(s) • ${app.ui.formatCurrency(g ? g.total : 0)} • ${locked ? 'Locked — it will be unlocked for this add and locked again afterwards.' : 'Unlocked.'}`;
+    },
+
+    openBatchClearModal(singleId, mode){
+      const existingMode = String(mode || '').toLowerCase() === 'existing';
       if(singleId){ app.ui.selectedAdvanceBills = new Set([singleId]); }
       const sel=app.ui.getSelectedAdvanceBills();
       if(!sel.length){ app.ui.showToast('Please select at least one bill first.','warning'); return; }
-      const nameInput=document.getElementById('batch-clear-name');
+      if(existingMode && !app.ui.getClearedBatchGroups('advance').length){
+        app.ui.showToast('No existing Bill Sayers yet. Create one first with "Move Selected to Adv Clear".','warning');
+        return;
+      }
+      const ui = app.ui.batchClearUi('advance');
+      const nameInput=document.getElementById(ui.nameInput);
       const inline=document.getElementById('advance-batch-name-inline');
       const preset=(inline && inline.value.trim()) ? inline.value.trim() : app.ui.suggestBatchName();
       if(nameInput) nameInput.value = preset;
@@ -5272,18 +5359,54 @@ const app = {
       const lEl=document.getElementById('batch-clear-list');
       if(lEl) lEl.innerHTML=sel.map(b=>`<div class="batch-clear-item"><span class="batch-clear-bill">#${app.ui.escapeHTML(String(b.billNumber||'-'))} • ${app.ui.escapeHTML(b.vendor||'-')}</span><span class="batch-clear-amt">${app.ui.formatCurrency(b.amount)}</span><button type="button" class="batch-clear-remove" title="Remove" onclick="app.ui.toggleAdvanceBillSelect(${b.id},false);app.ui.renderAdvanceBillsTable();app.ui.openBatchClearModal()">✕</button></div>`).join('');
       app.ui.suggestBatchName();
-      app.ui.openModal('dialog-batch-clear');
-      setTimeout(()=>{ const ni=document.getElementById('batch-clear-name'); if(ni){ ni.focus(); ni.select(); } },120);
+      const newRadio=document.getElementById(ui.modeNew);
+      const exRadio=document.getElementById(ui.modeExisting);
+      if(newRadio) newRadio.checked = !existingMode;
+      if(exRadio) exRadio.checked = existingMode;
+      app.ui.populateExistingBatchOptions('advance');
+      app.ui.onBatchClearModeChange('advance');
+      app.ui.openModal(ui.dialog);
+      setTimeout(()=>{
+        if(existingMode){
+          const es=document.getElementById(ui.existingSelect); if(es) es.focus();
+        } else {
+          const ni=document.getElementById(ui.nameInput); if(ni){ ni.focus(); ni.select(); }
+        }
+      },120);
     },
     async confirmBatchClear(){
       const sel=app.ui.getSelectedAdvanceBills();
       if(!sel.length){ app.ui.showToast('No bills selected.','warning'); return; }
-      const nameEl=document.getElementById('batch-clear-name');
-      const batch=(nameEl?.value||'').trim();
-      if(!batch){ app.ui.showToast('Batch name is required to identify all bills in this batch.','warning'); nameEl?.focus(); return; }
-      if(app.ui.isBatchLocked('advance', batch)){ app.ui.batchLockedToast('advance', batch); return; }
-      const btn=document.getElementById('btn-batch-clear-confirm'); if(btn) btn.disabled=true;
+      const ui = app.ui.batchClearUi('advance');
+      const existingMode = !!(document.getElementById(ui.modeExisting) && document.getElementById(ui.modeExisting).checked);
+      const nameEl=document.getElementById(ui.nameInput);
+      const existingEl=document.getElementById(ui.existingSelect);
+      const batch = existingMode ? String(existingEl?.value||'').trim() : String(nameEl?.value||'').trim();
+      if(!batch){
+        app.ui.showToast(existingMode ? 'Please choose an existing Bill Sayer.' : 'Batch name is required to identify all bills in this batch.','warning');
+        (existingMode ? existingEl : nameEl)?.focus();
+        return;
+      }
+      const groups = app.ui.getClearedBatchGroups('advance');
+      if(existingMode){
+        if(!groups.some(g => g.name === batch)){
+          app.ui.showToast('That Bill Sayer no longer exists. Please choose again.','warning');
+          app.ui.populateExistingBatchOptions('advance');
+          return;
+        }
+      } else {
+        if(groups.some(g => g.name === batch)){
+          app.ui.showToast('A Bill Sayer with this name already exists. Choose "Existing Bill Sayer" to add these bills to it.','warning');
+          return;
+        }
+        if(app.ui.isBatchLocked('advance', batch)){ app.ui.batchLockedToast('advance', batch); return; }
+      }
+      const isExisting = existingMode;
+      const wasLocked = isExisting && app.ui.isBatchLocked('advance', batch);
+      const btn=document.getElementById(ui.confirmBtn); if(btn) btn.disabled=true;
       try{
+        // An existing Bill Sayer may be locked: unlock only for this explicit add, then lock again.
+        if(wasLocked) app.ui.setBatchLocked('advance', batch, false);
         const now=new Date().toISOString();
         for(const b of sel){
           b.status='adv_cleared';
@@ -5291,14 +5414,19 @@ const app = {
           b.clearedAt=now;
           await app.db.put('bills',b.id,b);
         }
-        // A finished batch is locked: no bills may be added or removed until unlocked
-        app.ui.setBatchLocked('advance', batch, true);
-        const inline=document.getElementById('advance-batch-name-inline'); if(inline) inline.value='';
+        // A brand-new batch is locked right away; an existing one keeps its previous state.
+        if(!isExisting || wasLocked) app.ui.setBatchLocked('advance', batch, true);
+        const inline=document.getElementById('advance-batch-name-inline'); if(inline && !isExisting) inline.value='';
         app.ui.selectedAdvanceBills.clear();
-        app.ui.closeModal('dialog-batch-clear');
-        app.ui.showToast(`${sel.length} bills cleared in Batch "${batch}" — batch LOCKED.`);
+        app.ui.closeModal(ui.dialog);
+        app.ui.showToast(isExisting
+          ? `${sel.length} bill(s) added to existing Bill Sayer "${batch}"${wasLocked ? ' — batch locked again.' : '.'}`
+          : `${sel.length} bills cleared in Batch "${batch}" — batch LOCKED.`);
         app.syncState();
-      }catch(e){ app.ui.showToast('Batch clear failed: '+(e.message||e),'error'); }
+      }catch(e){
+        if(wasLocked) app.ui.setBatchLocked('advance', batch, true);
+        app.ui.showToast('Batch clear failed: '+(e.message||e),'error');
+      }
       if(btn) btn.disabled=false;
     },
     async undoAdvanceClear(id){
@@ -5480,6 +5608,117 @@ const app = {
         app.ui.showToast('Failed to rename batch: ' + (e.message || e), 'error');
       } finally {
         if(btnConfirm) btnConfirm.disabled = false;
+      }
+    },
+
+    /* ===== Merge two Bill Sayers (batches) ===== */
+    openMergeBatchModal(type, preselectSource){
+      const ui = app.ui.batchClearUi(type);
+      const groups = app.ui.getClearedBatchGroups(ui.type);
+      if(groups.length < 2){
+        app.ui.showToast(`At least two ${ui.isAdv ? 'Muhasib' : 'Hospital'} Bill Sayers are needed to merge.`,'warning');
+        return;
+      }
+      const page = ui.isAdv ? 'advance-cleared' : 'hospital-cleared';
+      const current = String(
+        preselectSource ||
+        app.ui.filters[page]?.batch ||
+        document.getElementById(ui.isAdv ? 'filter-advance-cleared-batch' : 'filter-hospital-cleared-batch')?.value ||
+        ''
+      ).trim();
+      const typeInput = document.getElementById('merge-batch-type'); if(typeInput) typeInput.value = ui.type;
+      const titleEl = document.getElementById('merge-batch-modal-title');
+      if(titleEl) titleEl.textContent = ui.isAdv ? 'Merge Muhasib Bill Sayers (Batches)' : 'Merge Hospital Bill Sayers (Batches)';
+      const esc = s => app.ui.escapeHTML(String(s));
+      const src = document.getElementById('merge-batch-source');
+      if(src){
+        src.innerHTML = groups.map(g => `<option value="${esc(g.name)}">${esc(g.name)} — ${g.count} bill(s)${app.ui.isBatchLocked(ui.type, g.name) ? ' 🔒' : ''}</option>`).join('');
+        src.value = groups.some(g => g.name === current) ? current : groups[0].name;
+      }
+      app.ui.onMergeBatchSelectChange();
+      app.ui.openModal('dialog-merge-batch');
+    },
+    onMergeBatchSelectChange(){
+      const type = String(document.getElementById('merge-batch-type')?.value || 'advance');
+      const ui = app.ui.batchClearUi(type);
+      const groups = app.ui.getClearedBatchGroups(ui.type);
+      const srcEl = document.getElementById('merge-batch-source');
+      const tgtEl = document.getElementById('merge-batch-target');
+      if(!srcEl || !tgtEl) return;
+      const srcName = String(srcEl.value || '').trim();
+      const prevTarget = String(tgtEl.value || '').trim();
+      const others = groups.filter(g => g.name !== srcName);
+      const esc = s => app.ui.escapeHTML(String(s));
+      tgtEl.innerHTML = others.length
+        ? others.map(g => `<option value="${esc(g.name)}">${esc(g.name)} — ${g.count} bill(s)${app.ui.isBatchLocked(ui.type, g.name) ? ' 🔒' : ''}</option>`).join('')
+        : '<option value="">No other Bill Sayer</option>';
+      if(others.some(g => g.name === prevTarget)) tgtEl.value = prevTarget;
+      const s = groups.find(g => g.name === srcName);
+      const t = groups.find(g => g.name === String(tgtEl.value || '').trim());
+      const info = document.getElementById('merge-batch-source-info');
+      if(info) info.textContent = s ? `${s.count} bill(s) • ${app.ui.formatCurrency(s.total)}` : '-';
+      const tinfo = document.getElementById('merge-batch-target-info');
+      if(tinfo) tinfo.textContent = t ? `${t.count} bill(s) • ${app.ui.formatCurrency(t.total)}` : '-';
+      const cinfo = document.getElementById('merge-batch-combined-info');
+      if(cinfo) cinfo.textContent = (s || t) ? `${(s ? s.count : 0) + (t ? t.count : 0)} bill(s) • ${app.ui.formatCurrency((s ? s.total : 0) + (t ? t.total : 0))}` : '-';
+      const hint = document.getElementById('merge-batch-hint');
+      if(hint){
+        const lockBits = [];
+        if(s && app.ui.isBatchLocked(ui.type, s.name)) lockBits.push('source is locked (its lock is removed with it)');
+        if(t && app.ui.isBatchLocked(ui.type, t.name)) lockBits.push('target is locked (it stays locked)');
+        hint.textContent = 'Clear dates and bill details stay unchanged.' + (lockBits.length ? ' Note: ' + lockBits.join('; ') + '.' : '');
+      }
+    },
+    async confirmMergeBatch(){
+      const type = String(document.getElementById('merge-batch-type')?.value || 'advance');
+      const ui = app.ui.batchClearUi(type);
+      const source = String(document.getElementById('merge-batch-source')?.value || '').trim();
+      const target = String(document.getElementById('merge-batch-target')?.value || '').trim();
+      if(!source || !target){ app.ui.showToast('Please select both the source and target Bill Sayers.','warning'); return; }
+      if(source === target){ app.ui.showToast('Source and target Bill Sayers must be different.','warning'); return; }
+      const groups = app.ui.getClearedBatchGroups(ui.type);
+      if(!groups.some(g => g.name === source) || !groups.some(g => g.name === target)){
+        app.ui.showToast('One of the Bill Sayers no longer exists. Please choose again.','warning');
+        app.ui.openMergeBatchModal(ui.type, source);
+        return;
+      }
+      const status = ui.isAdv ? 'adv_cleared' : 'hosp_cleared';
+      const items = (app.state.bills || []).filter(b =>
+        String(b.expenseType || '').toLowerCase().trim() === ui.type &&
+        b.status === status &&
+        String(b.clearBatch || '').trim() === source
+      );
+      if(!items.length){ app.ui.showToast('No bills found in the source Bill Sayer.','warning'); return; }
+      const targetLocked = app.ui.isBatchLocked(ui.type, target);
+      const btn = document.getElementById('btn-merge-batch-confirm'); if(btn) btn.disabled = true;
+      try{
+        const now = new Date().toISOString();
+        for(const b of items){
+          b.clearBatch = target;
+          if(!b.clearedAt) b.clearedAt = now;
+          await app.db.put('bills', b.id, b);
+        }
+        // The source disappears, so its lock goes with it; the target keeps its own state.
+        app.ui.setBatchLocked(ui.type, source, false);
+        app.ui.closeModal('dialog-merge-batch');
+        const page = ui.isAdv ? 'advance-cleared' : 'hospital-cleared';
+        if(!app.ui.filters[page]) app.ui.filters[page] = {};
+        app.ui.filters[page].batch = target;
+        const filterSel = document.getElementById(ui.isAdv ? 'filter-advance-cleared-batch' : 'filter-hospital-cleared-batch');
+        if(filterSel) filterSel.value = target;
+        if(ui.isAdv){
+          app.ui.renderAdvanceClearedTable();
+          try{ if(app.mobile && app.mobile.renderAdvanceClearedCards) app.mobile.renderAdvanceClearedCards(); }catch(_){}
+        } else {
+          app.ui.renderHospitalClearedTable();
+          try{ if(app.mobile && app.mobile.renderHospitalClearedCards) app.mobile.renderHospitalClearedCards(); }catch(_){}
+        }
+        app.ui.showToast(`Merged "${source}" into "${target}" — ${items.length} bill(s) moved${targetLocked ? ' (target stays locked)' : ''}.`, 'success');
+        app.syncState();
+      }catch(e){
+        app.ui.showToast('Merge failed: ' + (e.message||e), 'error');
+      }finally{
+        if(btn) btn.disabled = false;
       }
     },
 
@@ -5965,6 +6204,8 @@ const app = {
       if(tEl) tEl.textContent = n ? `• ${app.ui.formatCurrency(total)}` : '';
       const btn=document.getElementById('btn-hospital-batch-clear');
       if(btn) btn.disabled = !n;
+      const exBtn=document.getElementById('btn-hospital-batch-clear-existing');
+      if(exBtn) exBtn.disabled = !n;
       const mvBtn=document.getElementById('btn-move-hospital-to-advance');
       if(mvBtn) mvBtn.disabled = !n;
       ['select-all-hospital-bills','select-all-hospital-bills-head'].forEach(hid=>{
@@ -5981,11 +6222,17 @@ const app = {
       const nextN=existing.length+1;
       return `HBatch-${String(nextN).padStart(2,'0')} / ${today}`;
     },
-    openHospitalBatchClearModal(singleId){
+    openHospitalBatchClearModal(singleId, mode){
+      const existingMode = String(mode || '').toLowerCase() === 'existing';
       if(singleId){ app.ui.selectedHospitalBills = new Set([singleId]); }
       const sel=app.ui.getSelectedHospitalBills();
       if(!sel.length){ app.ui.showToast('Please select at least one bill first.','warning'); return; }
-      const nameInput=document.getElementById('hospital-batch-clear-name');
+      if(existingMode && !app.ui.getClearedBatchGroups('hospital').length){
+        app.ui.showToast('No existing Bill Sayers yet. Create one first with "Move Selected to Bill Sayer".','warning');
+        return;
+      }
+      const ui = app.ui.batchClearUi('hospital');
+      const nameInput=document.getElementById(ui.nameInput);
       const inline=document.getElementById('hospital-batch-name-inline');
       const preset=(inline && inline.value.trim()) ? inline.value.trim() : app.ui.suggestHospitalBatchName();
       if(nameInput) nameInput.value = preset;
@@ -5994,18 +6241,54 @@ const app = {
       const lEl=document.getElementById('hospital-batch-clear-list');
       if(lEl) lEl.innerHTML=sel.map(b=>`<div class="batch-clear-item"><span class="batch-clear-bill">#${app.ui.escapeHTML(String(b.billNumber||'-'))} • ${app.ui.escapeHTML(b.vendor||'-')}</span><span class="batch-clear-amt">${app.ui.formatCurrency(b.amount)}</span><button type="button" class="batch-clear-remove" title="Remove" onclick="app.ui.toggleHospitalBillSelect(${b.id},false);app.ui.renderBillsTable();app.ui.openHospitalBatchClearModal()">✕</button></div>`).join('');
       app.ui.suggestHospitalBatchName();
-      app.ui.openModal('dialog-hospital-batch-clear');
-      setTimeout(()=>{ const ni=document.getElementById('hospital-batch-clear-name'); if(ni){ ni.focus(); ni.select(); } },120);
+      const newRadio=document.getElementById(ui.modeNew);
+      const exRadio=document.getElementById(ui.modeExisting);
+      if(newRadio) newRadio.checked = !existingMode;
+      if(exRadio) exRadio.checked = existingMode;
+      app.ui.populateExistingBatchOptions('hospital');
+      app.ui.onBatchClearModeChange('hospital');
+      app.ui.openModal(ui.dialog);
+      setTimeout(()=>{
+        if(existingMode){
+          const es=document.getElementById(ui.existingSelect); if(es) es.focus();
+        } else {
+          const ni=document.getElementById(ui.nameInput); if(ni){ ni.focus(); ni.select(); }
+        }
+      },120);
     },
     async confirmHospitalBatchClear(){
       const sel=app.ui.getSelectedHospitalBills();
       if(!sel.length){ app.ui.showToast('No bills selected.','warning'); return; }
-      const nameEl=document.getElementById('hospital-batch-clear-name');
-      const batch=(nameEl?.value||'').trim();
-      if(!batch){ app.ui.showToast('Batch name is required to identify all bills in this batch.','warning'); nameEl?.focus(); return; }
-      if(app.ui.isBatchLocked('hospital', batch)){ app.ui.batchLockedToast('hospital', batch); return; }
-      const btn=document.getElementById('btn-hospital-batch-clear-confirm'); if(btn) btn.disabled=true;
+      const ui = app.ui.batchClearUi('hospital');
+      const existingMode = !!(document.getElementById(ui.modeExisting) && document.getElementById(ui.modeExisting).checked);
+      const nameEl=document.getElementById(ui.nameInput);
+      const existingEl=document.getElementById(ui.existingSelect);
+      const batch = existingMode ? String(existingEl?.value||'').trim() : String(nameEl?.value||'').trim();
+      if(!batch){
+        app.ui.showToast(existingMode ? 'Please choose an existing Bill Sayer.' : 'Batch name is required to identify all bills in this batch.','warning');
+        (existingMode ? existingEl : nameEl)?.focus();
+        return;
+      }
+      const groups = app.ui.getClearedBatchGroups('hospital');
+      if(existingMode){
+        if(!groups.some(g => g.name === batch)){
+          app.ui.showToast('That Bill Sayer no longer exists. Please choose again.','warning');
+          app.ui.populateExistingBatchOptions('hospital');
+          return;
+        }
+      } else {
+        if(groups.some(g => g.name === batch)){
+          app.ui.showToast('A Bill Sayer with this name already exists. Choose "Existing Bill Sayer" to add these bills to it.','warning');
+          return;
+        }
+        if(app.ui.isBatchLocked('hospital', batch)){ app.ui.batchLockedToast('hospital', batch); return; }
+      }
+      const isExisting = existingMode;
+      const wasLocked = isExisting && app.ui.isBatchLocked('hospital', batch);
+      const btn=document.getElementById(ui.confirmBtn); if(btn) btn.disabled=true;
       try{
+        // An existing Bill Sayer may be locked: unlock only for this explicit add, then lock again.
+        if(wasLocked) app.ui.setBatchLocked('hospital', batch, false);
         const now=new Date().toISOString();
         for(const b of sel){
           b.status='hosp_cleared';
@@ -6013,14 +6296,19 @@ const app = {
           b.clearedAt=now;
           await app.db.put('bills',b.id,b);
         }
-        // A finished batch is locked: no bills may be added or removed until unlocked
-        app.ui.setBatchLocked('hospital', batch, true);
-        const inline=document.getElementById('hospital-batch-name-inline'); if(inline) inline.value='';
+        // A brand-new batch is locked right away; an existing one keeps its previous state.
+        if(!isExisting || wasLocked) app.ui.setBatchLocked('hospital', batch, true);
+        const inline=document.getElementById('hospital-batch-name-inline'); if(inline && !isExisting) inline.value='';
         app.ui.selectedHospitalBills.clear();
-        app.ui.closeModal('dialog-hospital-batch-clear');
-        app.ui.showToast(`${sel.length} hospital bills cleared in Batch "${batch}" — batch LOCKED.`);
+        app.ui.closeModal(ui.dialog);
+        app.ui.showToast(isExisting
+          ? `${sel.length} bill(s) added to existing Bill Sayer "${batch}"${wasLocked ? ' — batch locked again.' : '.'}`
+          : `${sel.length} hospital bills cleared in Batch "${batch}" — batch LOCKED.`);
         app.syncState();
-      }catch(e){ app.ui.showToast('Batch clear failed: '+(e.message||e),'error'); }
+      }catch(e){
+        if(wasLocked) app.ui.setBatchLocked('hospital', batch, true);
+        app.ui.showToast('Batch clear failed: '+(e.message||e),'error');
+      }
       if(btn) btn.disabled=false;
     },
     async undoHospitalClear(id){

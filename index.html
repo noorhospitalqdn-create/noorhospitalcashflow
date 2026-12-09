@@ -70,7 +70,7 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261208_1" defer></script>
+  <script src="assets/app.js?v=20261209_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261205_1" defer></script>
@@ -1104,6 +1104,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M20 6 9 17l-5-5"/></svg>
               <span>Move Selected to Adv Clear</span>
             </button>
+            <button class="btn btn-secondary btn-sm" id="btn-batch-clear-existing" onclick="app.ui.openBatchClearModal(null, 'existing')" disabled title="Add the selected bills to an older (existing) Bill Sayer">
+              <span>Add to Existing Bill Sayer</span>
+            </button>
             <button class="btn btn-secondary btn-sm" onclick="app.ui.clearAdvanceBillSelection()">Unselect</button>
           </div>
 
@@ -1161,6 +1164,7 @@
             <button class="btn btn-secondary btn-sm" id="btn-rename-advance-batch" style="display:none;color:var(--primary);border-color:rgba(59,130,246,0.3)" onclick="app.ui.promptRenameAdvanceBatch()" title="Rename this batch or assign a batch name">✏️ Rename Batch</button>
             <button class="btn btn-secondary btn-sm" id="btn-undo-advance-batch" style="display:none;color:var(--warning);border-color:rgba(245,158,11,0.3)" onclick="app.ui.undoCurrentAdvanceBatch()" title="Move this entire batch back to Muhasib Bills">↩ Undo Batch</button>
             <button class="btn btn-secondary btn-sm" id="btn-lock-advance-batch" style="display:none;color:var(--success);border-color:rgba(16,185,129,0.35)" onclick="app.ui.toggleCurrentBatchLock('advance')" title="Lock or unlock this batch">Lock Batch</button>
+            <button class="btn btn-secondary btn-sm" id="btn-merge-advance-batch" onclick="app.ui.openMergeBatchModal('advance')" title="Merge two Bill Sayers (batches) — all bills move into the target" style="color:var(--primary);border-color:rgba(59,130,246,0.3)">⇄ Merge Bill Sayers</button>
             <span class="ledger-total-badge" style="background:rgba(16,185,129,0.12);color:var(--success);border-color:rgba(16,185,129,0.25)" id="total-advance-cleared">Total: ₹0.00 (0)</span>
             <button class="btn btn-secondary btn-sm" onclick="app.reports.exportPage('advance-cleared')">Export Excel</button>
             <button class="btn btn-secondary btn-sm" onclick="app.reports.printAdvanceClearedDetail()" style="background:var(--success);border-color:var(--success);color:#fff;font-weight:700">🖨️ PDF Print</button>
@@ -1257,6 +1261,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M20 6 9 17l-5-5"/></svg>
               <span>Move Selected to Bill Sayer</span>
             </button>
+            <button class="btn btn-secondary btn-sm" id="btn-hospital-batch-clear-existing" onclick="app.ui.openHospitalBatchClearModal(null, 'existing')" disabled title="Add the selected bills to an older (existing) Bill Sayer">
+              <span>Add to Existing Bill Sayer</span>
+            </button>
             <button class="btn btn-secondary btn-sm" onclick="app.ui.clearHospitalBillSelection()">Unselect</button>
           </div>
 
@@ -1314,6 +1321,7 @@
             <button class="btn btn-secondary btn-sm" id="btn-rename-hospital-batch" style="display:none;color:var(--primary);border-color:rgba(59,130,246,0.3)" onclick="app.ui.promptRenameHospitalBatch()" title="Rename this batch or assign a batch name">✏️ Rename Batch</button>
             <button class="btn btn-secondary btn-sm" id="btn-undo-hospital-batch" style="display:none;color:var(--warning);border-color:rgba(245,158,11,0.3)" onclick="app.ui.undoCurrentHospitalBatch()" title="Move this entire batch back to Hospital Bills">↩ Undo Batch</button>
             <button class="btn btn-secondary btn-sm" id="btn-lock-hospital-batch" style="display:none;color:var(--success);border-color:rgba(16,185,129,0.35)" onclick="app.ui.toggleCurrentBatchLock('hospital')" title="Lock or unlock this batch">Lock Batch</button>
+            <button class="btn btn-secondary btn-sm" id="btn-merge-hospital-batch" onclick="app.ui.openMergeBatchModal('hospital')" title="Merge two Bill Sayers (batches) — all bills move into the target" style="color:var(--primary);border-color:rgba(59,130,246,0.3)">⇄ Merge Bill Sayers</button>
             <span class="ledger-total-badge" style="background:rgba(16,185,129,0.12);color:var(--success);border-color:rgba(16,185,129,0.25)" id="total-hospital-cleared">Total: ₹0.00 (0)</span>
             <button class="btn btn-secondary btn-sm" onclick="app.reports.exportPage('hospital-cleared')">Export Excel</button>
             <button class="btn btn-secondary btn-sm" onclick="app.reports.printHospitalClearedDetail()" style="background:var(--success);border-color:var(--success);color:#fff;font-weight:700">🖨️ PDF Print</button>
@@ -3754,6 +3762,24 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
     </div>
     <div class="modal-body">
       <div class="form-group">
+        <label class="form-label">Add these bills to</label>
+        <div style="display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:0.15rem">
+          <label class="batch-select-all" style="font-weight:600;margin:0">
+            <input type="radio" name="batch-clear-mode" id="batch-clear-mode-new" value="new" checked onchange="app.ui.onBatchClearModeChange('advance')">
+            <span>New Bill Sayer</span>
+          </label>
+          <label class="batch-select-all" style="font-weight:600;margin:0">
+            <input type="radio" name="batch-clear-mode" id="batch-clear-mode-existing" value="existing" onchange="app.ui.onBatchClearModeChange('advance')">
+            <span>Existing Bill Sayer</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-group" id="batch-existing-group" style="display:none">
+        <label class="form-label" for="batch-existing-select">Existing Bill Sayer (Batch) *</label>
+        <select id="batch-existing-select" class="form-input" onchange="app.ui.onBatchExistingChange('advance')"></select>
+        <small class="form-hint" id="batch-existing-hint">Choose an existing Bill Sayer.</small>
+      </div>
+      <div class="form-group" id="batch-clear-name-group">
         <label class="form-label" for="batch-clear-name">Batch Name / Number *</label>
         <input type="text" id="batch-clear-name" class="form-input" placeholder="e.g. Batch-12, 12-Sep-Match, Imprest-05" list="advance-batch-list" autocomplete="off">
         <small class="form-hint">This batch name will be assigned to all selected bills for reference under Adv Clear.</small>
@@ -3783,6 +3809,24 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
     </div>
     <div class="modal-body">
       <div class="form-group">
+        <label class="form-label">Add these bills to</label>
+        <div style="display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:0.15rem">
+          <label class="batch-select-all" style="font-weight:600;margin:0">
+            <input type="radio" name="hospital-batch-clear-mode" id="hospital-batch-clear-mode-new" value="new" checked onchange="app.ui.onBatchClearModeChange('hospital')">
+            <span>New Bill Sayer</span>
+          </label>
+          <label class="batch-select-all" style="font-weight:600;margin:0">
+            <input type="radio" name="hospital-batch-clear-mode" id="hospital-batch-clear-mode-existing" value="existing" onchange="app.ui.onBatchClearModeChange('hospital')">
+            <span>Existing Bill Sayer</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-group" id="hospital-batch-existing-group" style="display:none">
+        <label class="form-label" for="hospital-batch-existing-select">Existing Bill Sayer (Batch) *</label>
+        <select id="hospital-batch-existing-select" class="form-input" onchange="app.ui.onBatchExistingChange('hospital')"></select>
+        <small class="form-hint" id="hospital-batch-existing-hint">Choose an existing Bill Sayer.</small>
+      </div>
+      <div class="form-group" id="hospital-batch-clear-name-group">
         <label class="form-label" for="hospital-batch-clear-name">Batch Name / Number *</label>
         <input type="text" id="hospital-batch-clear-name" class="form-input" placeholder="e.g. HBatch-05, 12-Sep-Match, Amanat-03" list="hospital-batch-list" autocomplete="off">
         <small class="form-hint">This batch name will be assigned to all selected hospital bills for reference under Hospital Bill Sayer.</small>
@@ -3796,6 +3840,40 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" onclick="app.ui.closeModal('dialog-hospital-batch-clear')">Cancel</button>
       <button type="button" class="btn btn-primary" id="btn-hospital-batch-clear-confirm" onclick="app.ui.confirmHospitalBatchClear()" style="background:var(--success);border-color:var(--success)">Confirm Move to Bill Sayer</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Merge Bill Sayers (batches) -->
+  <dialog id="dialog-merge-batch" closedby="any" class="modal-dialog">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <h3 id="merge-batch-modal-title">Merge Bill Sayers (Batches)</h3>
+        <p class="modal-subtitle">Every bill of the source Bill Sayer moves into the target; the source disappears</p>
+      </div>
+      <button class="modal-close-btn" onclick="app.ui.closeModal('dialog-merge-batch')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="merge-batch-type" value="advance">
+      <div class="form-group">
+        <label class="form-label" for="merge-batch-source">Source Bill Sayer (will be removed) *</label>
+        <select id="merge-batch-source" class="form-input" onchange="app.ui.onMergeBatchSelectChange()"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="merge-batch-target">Merge into (target Bill Sayer) *</label>
+        <select id="merge-batch-target" class="form-input" onchange="app.ui.onMergeBatchSelectChange()"></select>
+      </div>
+      <div class="batch-summary-card">
+        <div class="batch-summary-row"><span>Source</span><strong id="merge-batch-source-info">-</strong></div>
+        <div class="batch-summary-row"><span>Target (before merge)</span><strong id="merge-batch-target-info">-</strong></div>
+        <div class="batch-summary-row"><span>After merge</span><strong id="merge-batch-combined-info">-</strong></div>
+      </div>
+      <small class="form-hint" id="merge-batch-hint">Clear dates and bill details stay unchanged.</small>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="app.ui.closeModal('dialog-merge-batch')">Cancel</button>
+      <button type="button" class="btn btn-primary" id="btn-merge-batch-confirm" onclick="app.ui.confirmMergeBatch()">Merge Bill Sayers</button>
     </div>
   </dialog>
 
