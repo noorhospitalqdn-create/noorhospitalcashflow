@@ -603,6 +603,13 @@
     input.value = '';
 
     notepad.render();
+
+    // New notes are inserted at the top of the preview list; make sure the
+    // user actually sees the note they just added even if the list was
+    // scrolled down.
+    const popupBody = document.getElementById('note-popup-body');
+    if (popupBody) popupBody.scrollTop = 0;
+
     if (window.app && app.ui && app.ui.showToast) {
       app.ui.showToast('Note saved!');
     }

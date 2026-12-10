@@ -679,6 +679,10 @@
   transition: all 0.18s ease;
   position: relative;
   overflow: hidden;
+  /* Keep each note at its natural height; the list itself scrolls.
+     Without this, many notes get shrunk by the flex column to a
+     sliver, hiding their text. */
+  flex: 0 0 auto;
 }
 .note-popup-item:hover {
   border-color: var(--primary-border);
