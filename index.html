@@ -64,16 +64,18 @@
   <link rel="stylesheet" href="assets/staff-receipts.css?v=20261010_17">
   <link rel="stylesheet" href="assets/cash-borrow.css?v=20261013_10">
   <link rel="stylesheet" href="assets/notepad.css?v=20261210_1">
+  <link rel="stylesheet" href="assets/advance-payments.css?v=20261214_1">
   
   <!-- Excel Library (SheetJS) Loaded Locally -->
   <script src="assets/xlsx.min.js" defer></script>
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261209_1" defer></script>
+  <script src="assets/app.js?v=20261214_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261210_1" defer></script>
+  <script src="assets/advance-payments.js?v=20261214_1" defer></script>
 </head>
 <body>
 
@@ -305,7 +307,15 @@
           <span class="badge badge-amber" id="sidebar-notepad-badge" style="display:none">0</span>
         </button>
 
-        <!-- Group 7: System Settings (Last) -->
+        <!-- Group 7: Personal Records -->
+        <div class="nav-section-title">PERSONAL RECORDS</div>
+        <button class="nav-item" data-panel="advance-payments" title="Personal Advance Payment Record (not linked to reports)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+          <span>Advance Payments</span>
+          <span class="badge badge-amber" id="sidebar-advance-payments-badge" style="display:none">0</span>
+        </button>
+
+        <!-- Group 8: System Settings (Last) -->
         <div class="nav-section-title">SETTINGS</div>
         <button class="nav-item" data-panel="settings" title="Backup, Sync & Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -2614,6 +2624,104 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
           </div>
         </section>
 
+        <!-- ==================== ADVANCE PAYMENTS (PERSONAL, STANDALONE) ==================== -->
+        <section class="panel" id="panel-advance-payments">
+          <div class="panel-action-bar">
+            <div class="search-box">
+              <input type="text" class="search-input" id="ap-search" placeholder="Search party, bill reference, remarks..." autocomplete="off">
+            </div>
+            <button type="button" class="btn btn-secondary" id="ap-sync-btn" title="Reload records from Supabase">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M8 16H3v5M21 3v5h-5"/></svg>
+              <span>Sync</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="ap-add-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add Advance</span>
+            </button>
+          </div>
+
+          <div class="ap-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>Personal record only. This register is not linked to bills, cash ledgers, vendors, balance sheet, or any reports.</span>
+          </div>
+
+          <div class="ap-sync-strip is-idle" id="ap-sync-strip">
+            <span class="ap-sync-dot"></span>
+            <span id="ap-sync-text">Local records loaded</span>
+            <span class="ap-sync-time" id="ap-sync-time"></span>
+          </div>
+
+          <div class="ap-cloud-warning" id="ap-cloud-warning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+            <span id="ap-cloud-warning-text">The Supabase table is not created yet. Records are saved on this device only.</span>
+          </div>
+
+          <div class="ap-kpis">
+            <div class="ap-kpi ap-kpi-advance">
+              <span class="ap-kpi-label">Total Advance</span>
+              <span class="ap-kpi-value" id="ap-kpi-advance">₹0.00</span>
+            </div>
+            <div class="ap-kpi ap-kpi-adjusted">
+              <span class="ap-kpi-label">Total Adjusted</span>
+              <span class="ap-kpi-value" id="ap-kpi-adjusted">₹0.00</span>
+            </div>
+            <div class="ap-kpi ap-kpi-balance">
+              <span class="ap-kpi-label">Open Balance</span>
+              <span class="ap-kpi-value" id="ap-kpi-balance">₹0.00</span>
+            </div>
+            <div class="ap-kpi ap-kpi-count">
+              <span class="ap-kpi-label">Records</span>
+              <span class="ap-kpi-value" id="ap-kpi-count">0</span>
+              <span class="ap-kpi-sub" id="ap-kpi-count-sub">0 open</span>
+            </div>
+          </div>
+
+          <div class="ledger-filter-bar ap-filter-bar">
+            <select id="ap-status-filter" class="form-select form-input-sm" style="max-width:190px">
+              <option value="all">All Statuses</option>
+              <option value="open">Open</option>
+              <option value="partial">Partially Adjusted</option>
+              <option value="settled">Settled</option>
+            </select>
+            <select id="ap-sort" class="form-select form-input-sm" style="max-width:190px">
+              <option value="date_desc">Date: Newest First</option>
+              <option value="date_asc">Date: Oldest First</option>
+              <option value="party_asc">Party: A → Z</option>
+              <option value="balance_desc">Balance: High → Low</option>
+              <option value="amount_desc">Advance: High → Low</option>
+            </select>
+            <span class="ledger-total-badge" id="ap-total-badge">Showing 0 of 0</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="ap-clear-btn">Clear</button>
+          </div>
+
+          <div class="card ap-table-card">
+            <table class="data-table ap-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Party / Bill Reference</th>
+                  <th class="text-right">Advance</th>
+                  <th class="text-right">Adjusted</th>
+                  <th class="text-right">Balance</th>
+                  <th>Status</th>
+                  <th>Remarks</th>
+                  <th class="text-center" style="width:120px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ap-tbody"></tbody>
+            </table>
+            <div class="ap-empty" id="ap-empty">
+              <div class="ap-empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+              </div>
+              <div class="ap-empty-title" id="ap-empty-title">No Advance Records</div>
+              <div class="ap-empty-desc" id="ap-empty-desc">Click "Add Advance" to record an advance payment. Later, use "Adjust" to record how much was adjusted against the bill.</div>
+            </div>
+          </div>
+
+          <div class="ap-mobile-list" id="ap-mobile-list"></div>
+        </section>
+
       </div>
     </main>
   </div>
@@ -4269,6 +4377,118 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
     </div>
   </dialog>
 
+  <!-- MODAL: Add / Edit Advance Payment (personal register) -->
+  <dialog id="dialog-ap-add" closedby="any" class="modal-dialog modal-dialog-sm">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title-row">
+          <span class="modal-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+          </span>
+          <h3 id="ap-dialog-title">Add Advance</h3>
+        </div>
+        <p class="modal-subtitle">Personal advance record — not linked to bills, cash, or reports.</p>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="app.ui.closeModal('dialog-ap-add')" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="ap-form" novalidate>
+      <input type="hidden" id="ap-edit-id">
+      <div class="modal-body">
+        <div class="ap-form-error" id="ap-form-error"></div>
+        <div class="form-group">
+          <label class="form-label" for="ap-date">Date <span class="text-error">*</span></label>
+          <input type="date" id="ap-date" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ap-party">Party / Vendor Name <span class="text-error">*</span></label>
+          <input type="text" id="ap-party" class="form-input" placeholder="e.g. Apex Surgicals" autocomplete="off" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ap-bill">Bill / Reference No. <span style="font-weight:400;color:var(--text-muted)">(Optional)</span></label>
+          <input type="text" id="ap-bill" class="form-input" placeholder="e.g. INV-1042 / Purchase Ref" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ap-amount">Advance Amount (₹) <span class="text-error">*</span></label>
+          <input type="number" id="ap-amount" class="form-input font-mono" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal" required>
+          <div class="ap-edit-hint" id="ap-edit-hint"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ap-remarks">Remarks <span style="font-weight:400;color:var(--text-muted)">(Optional)</span></label>
+          <textarea id="ap-remarks" class="form-textarea" placeholder="Advance purpose, payment note, etc."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="app.ui.closeModal('dialog-ap-add')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="ap-save-btn">Save Advance</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Adjust Advance + History (personal register) -->
+  <dialog id="dialog-ap-adjust" closedby="any" class="modal-dialog modal-dialog-sm">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title-row">
+          <span class="modal-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </span>
+          <h3>Adjust Advance</h3>
+        </div>
+        <p class="modal-subtitle" id="ap-adj-subtitle">Record payment adjustment against this advance</p>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="app.ui.closeModal('dialog-ap-adjust')" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="ap-adjust-summary">
+        <div>
+          <span>Advance</span>
+          <strong id="ap-adj-total">₹0.00</strong>
+        </div>
+        <div>
+          <span>Already Adjusted</span>
+          <strong id="ap-adj-done">₹0.00</strong>
+        </div>
+        <div class="ap-adj-remaining">
+          <span>Remaining</span>
+          <strong id="ap-adj-remaining">₹0.00</strong>
+        </div>
+      </div>
+
+      <form id="ap-adjust-form" novalidate>
+        <input type="hidden" id="ap-adj-id">
+        <div class="ap-form-error" id="ap-adj-error"></div>
+        <div class="form-group">
+          <label class="form-label" for="ap-adj-date">Adjustment Date <span class="text-error">*</span></label>
+          <input type="date" id="ap-adj-date" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ap-adj-amount">Adjustment Amount (₹) <span class="text-error">*</span></label>
+          <input type="number" id="ap-adj-amount" class="form-input font-mono" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ap-adj-remarks">Remarks <span style="font-weight:400;color:var(--text-muted)">(Optional)</span></label>
+          <textarea id="ap-adj-remarks" class="form-textarea" placeholder="e.g. Adjusted against bill payment"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary ap-adj-save" id="ap-adj-save">Save Adjustment</button>
+      </form>
+
+      <div class="ap-history-wrap">
+        <div class="ap-history-head">
+          <h4>Adjustment History</h4>
+          <span id="ap-history-count">0 entries</span>
+        </div>
+        <div class="ap-history-list" id="ap-history-list"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="app.ui.closeModal('dialog-ap-adjust')">Close</button>
+    </div>
+  </dialog>
+
   <!-- BOTTOM NAVIGATION BAR (Mobile Only) -->
   <nav class="bottom-nav" id="bottom-nav">
     <button class="bottom-nav-item active" data-nav="dashboard" aria-label="Dashboard">
@@ -4360,6 +4580,11 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
       <button class="mobile-submenu-item" data-panel="cash-borrow" onclick="try{app.ui.switchTab('cash-borrow')}catch(e){}document.querySelectorAll('.panel-container .panel').forEach(function(p){p.classList.toggle('active',p.id==='panel-cash-borrow')});try{var m=document.getElementById('mobile-ledger-submenu');if(m)m.classList.remove('active')}catch(e2){}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
         <span>Cash Borrowing Register</span>
+      </button>
+      <button class="mobile-submenu-item" data-panel="advance-payments">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+        <span>Advance Payments</span>
+        <span class="submenu-badge" id="submenu-advance-payments-badge" style="display:none;background:rgba(245,158,11,.14);color:#f59e0b">0</span>
       </button>
     </div>
   </div>

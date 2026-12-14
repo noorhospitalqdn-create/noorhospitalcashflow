@@ -3864,6 +3864,7 @@ const app = {
         'balance-sheet': 'reports',
         'reports': 'reports',
         'notepad': 'reports',
+        'advance-payments': 'ledgers',
         'settings': 'settings'
       };
       const activeNav = bottomNavMapping[panelId] || 'dashboard';
@@ -3898,6 +3899,7 @@ const app = {
         'vendors': 'Vendor Directory',
         'heads': 'Head Directory',
         'notepad': 'Notepad',
+        'advance-payments': 'Advance Payments',
         'settings': 'Data Backup & Settings'
       };
       
@@ -3920,6 +3922,8 @@ const app = {
         app.receipts.render();
       } else if (panelId === 'notepad' && window.notepadModule) {
         window.notepadModule.render();
+      } else if (panelId === 'advance-payments' && window.advancePayments) {
+        window.advancePayments.openPanel();
       }
 
       // Sync floating messenger notes bubble visibility and close popup on tab switch
