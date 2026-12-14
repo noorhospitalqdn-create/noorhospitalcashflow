@@ -3,13 +3,6 @@
    No dependency on other app panels or report styles.
    ============================================================ */
 
-/* ---- Sidebar badge (open balance count) ---- */
-.nav-item .badge-amber {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-  border-color: rgba(245, 158, 11, 0.3);
-}
-
 /* ---- Info strip ---- */
 .ap-note {
   display: flex;

@@ -14138,6 +14138,47 @@ tfoot .r{text-align:right;}
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
+/* 1c. Advance Payments & UPI Reconciliation — Normal / White (same as Advance Receipts) */
+.nav-item[data-panel="advance-payments"],
+.nav-item[data-panel="upi-reconciliation"] {
+  background-color: transparent !important;
+  color: #94a3b8 !important;
+  border-left: 3px solid transparent !important;
+}
+.nav-item[data-panel="advance-payments"] svg,
+.nav-item[data-panel="upi-reconciliation"] svg {
+  color: #64748b !important;
+  stroke: #64748b !important;
+}
+.nav-item[data-panel="advance-payments"]:hover,
+.nav-item[data-panel="upi-reconciliation"]:hover {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #f8fafc !important;
+}
+.nav-item[data-panel="advance-payments"]:hover svg,
+.nav-item[data-panel="upi-reconciliation"]:hover svg {
+  color: #cbd5e1 !important;
+  stroke: #cbd5e1 !important;
+}
+.nav-item[data-panel="advance-payments"].active,
+.nav-item[data-panel="upi-reconciliation"].active {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+  color: #ffffff !important;
+  border-left: 4px solid #2dd4bf !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.06) !important;
+}
+.nav-item[data-panel="advance-payments"].active svg,
+.nav-item[data-panel="upi-reconciliation"].active svg {
+  color: #2dd4bf !important;
+  stroke: #2dd4bf !important;
+}
+.nav-item[data-panel="advance-payments"] .badge,
+.nav-item[data-panel="upi-reconciliation"] .badge {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
 /* 2. Hospital Nav Items */
 .nav-item[data-panel="hospital-cash"],
 .nav-item[data-panel="bills"],
@@ -14207,39 +14248,7 @@ tfoot .r{text-align:right;}
   border: 1px solid ${border(hex(c.hospital))} !important;
 }
 
-/* 3. UPI Reconciliation */
-.nav-item[data-panel="upi-reconciliation"] {
-  background-color: ${light(hex(c.transfers))} !important;
-  color: ${hex(c.transfers)} !important;
-  border-left: 3px solid transparent !important;
-}
-.nav-item[data-panel="upi-reconciliation"] svg {
-  color: ${hex(c.transfers)} !important;
-  stroke: ${hex(c.transfers)} !important;
-}
-.nav-item[data-panel="upi-reconciliation"]:hover {
-  background-color: ${hex(c.transfers)}2E !important;
-  color: #ffffff !important;
-}
-.nav-item[data-panel="upi-reconciliation"]:hover svg {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-.nav-item[data-panel="upi-reconciliation"].active {
-  background-color: ${hex(c.transfers)}33 !important;
-  color: #ffffff !important;
-  border-left: 4px solid ${hex(c.transfers)} !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 8px ${hex(c.transfers)}25 !important;
-}
-.nav-item[data-panel="upi-reconciliation"].active svg {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-.nav-item[data-panel="upi-reconciliation"] .badge {
-  background: ${light(hex(c.transfers))} !important;
-  color: ${hex(c.transfers)} !important;
-  border: 1px solid ${border(hex(c.transfers))} !important;
-}
+/* 3. UPI Reconciliation is intentionally styled as a normal register in section 1c. */
 `;
     },
     bindForm() {
