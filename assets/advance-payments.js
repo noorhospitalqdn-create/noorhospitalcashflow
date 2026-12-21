@@ -622,8 +622,8 @@
 
     dialog.showModal();
     setTimeout(function () {
-      var party = document.getElementById('ap-party');
-      if (party) party.focus();
+      var amt = document.getElementById('ap-amount');
+      if (amt) amt.focus();
     }, 80);
   }
 

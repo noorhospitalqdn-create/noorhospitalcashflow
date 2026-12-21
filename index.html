@@ -60,7 +60,7 @@
   </style>
 
   <!-- Main Stylesheet (Versioned for cache-busting) -->
-  <link rel="stylesheet" href="assets/app.css?v=20261214_2">
+  <link rel="stylesheet" href="assets/app.css?v=20261221_1">
   <link rel="stylesheet" href="assets/staff-receipts.css?v=20261010_17">
   <link rel="stylesheet" href="assets/cash-borrow.css?v=20261013_10">
   <link rel="stylesheet" href="assets/notepad.css?v=20261210_1">
@@ -71,11 +71,11 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261214_2" defer></script>
+  <script src="assets/app.js?v=20261221_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261210_1" defer></script>
-  <script src="assets/advance-payments.js?v=20261214_1" defer></script>
+  <script src="assets/advance-payments.js?v=20261221_1" defer></script>
 </head>
 <body>
 
@@ -2782,7 +2782,18 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
       <div class="modal-body">
         <!-- Dual-Column Pro Layout -->
         <div class="modal-form-grid">
-          <!-- Row 1: Amount & Entry Date in the same row -->
+          <!-- Row 1: Entry Date & Amount in the same row -->
+          <div class="form-group" style="margin-bottom:0">
+            <div class="form-label-row">
+              <label class="form-label" for="adv-date">Entry Date <span class="text-error">*</span></label>
+              <div class="date-presets">
+                <button type="button" class="date-pill" data-target="adv-date" data-preset="today">Today</button>
+                <button type="button" class="date-pill" data-target="adv-date" data-preset="yesterday">Yesterday</button>
+              </div>
+            </div>
+            <input type="date" id="adv-date" class="form-input" required>
+          </div>
+
           <div class="form-group" style="margin-bottom:0">
             <div class="form-label-row">
               <label class="form-label" for="adv-amount">Float Replenishment Amount <span class="text-error">*</span></label>
@@ -2801,17 +2812,6 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <button type="button" class="qchip" data-target="adv-amount" data-add="25000">+25,000</button>
               <button type="button" class="qchip qchip-clear" data-target="adv-amount" data-clear="1">✕ Clear</button>
             </div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:0">
-            <div class="form-label-row">
-              <label class="form-label" for="adv-date">Entry Date <span class="text-error">*</span></label>
-              <div class="date-presets">
-                <button type="button" class="date-pill" data-target="adv-date" data-preset="today">Today</button>
-                <button type="button" class="date-pill" data-target="adv-date" data-preset="yesterday">Yesterday</button>
-              </div>
-            </div>
-            <input type="date" id="adv-date" class="form-input" required>
           </div>
 
           <!-- Row 2: Purpose Cards (Left) & Remarks (Right) -->
@@ -2894,7 +2894,18 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
       <div class="modal-body">
         <!-- Dual-Column Pro Layout -->
         <div class="modal-form-grid">
-          <!-- Row 1: Collection Amount & Collection Date in the same row -->
+          <!-- Row 1: Collection Date & Collection Amount in the same row -->
+          <div class="form-group" style="margin-bottom:0">
+            <div class="form-label-row">
+              <label class="form-label" for="hosp-date">Collection Date <span class="text-error">*</span></label>
+              <div class="date-presets">
+                <button type="button" class="date-pill" data-target="hosp-date" data-preset="today">Today</button>
+                <button type="button" class="date-pill" data-target="hosp-date" data-preset="yesterday">Yesterday</button>
+              </div>
+            </div>
+            <input type="date" id="hosp-date" class="form-input" required>
+          </div>
+
           <div class="form-group" style="margin-bottom:0">
             <div class="form-label-row">
               <label class="form-label" for="hosp-amount">Collection Amount <span class="text-error">*</span></label>
@@ -2915,21 +2926,10 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
             </div>
           </div>
 
-          <div class="form-group" style="margin-bottom:0">
-            <div class="form-label-row">
-              <label class="form-label" for="hosp-date">Collection Date <span class="text-error">*</span></label>
-              <div class="date-presets">
-                <button type="button" class="date-pill" data-target="hosp-date" data-preset="today">Today</button>
-                <button type="button" class="date-pill" data-target="hosp-date" data-preset="yesterday">Yesterday</button>
-              </div>
-            </div>
-            <input type="date" id="hosp-date" class="form-input" required>
-          </div>
-
           <!-- Row 2: Department Selection Cards (Left) & Shift + Remarks (Right) -->
           <div class="form-col">
             <label class="form-label">Revenue Department</label>
-            <select id="hosp-source" class="form-select hidden-select" required>
+            <select id="hosp-source" class="form-select hidden-select" required tabindex="-1" aria-hidden="true">
               <option value="OPD">OPD</option>
               <option value="Laboratory">Laboratory</option>
               <option value="Pharmacy">Pharmacy</option>
@@ -3034,7 +3034,18 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
       <input type="hidden" id="edit-deposit-id">
       <div class="modal-body">
         <div class="modal-form-grid">
-          <!-- Row 1: Deposit Amount & Deposit Date in the same row -->
+          <!-- Row 1: Deposit Date & Deposit Amount in the same row -->
+          <div class="form-group" style="margin-bottom:0">
+            <div class="form-label-row">
+              <label class="form-label" for="dep-date">Deposit Date <span class="text-error">*</span></label>
+              <div class="date-presets">
+                <button type="button" class="date-pill" data-target="dep-date" data-preset="today">Today</button>
+                <button type="button" class="date-pill" data-target="dep-date" data-preset="yesterday">Yesterday</button>
+              </div>
+            </div>
+            <input type="date" id="dep-date" class="form-input" required>
+          </div>
+
           <div class="form-group" style="margin-bottom:0">
             <div class="form-label-row">
               <label class="form-label" for="dep-amount">Deposit Amount <span class="text-error">*</span></label>
@@ -3052,17 +3063,6 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <button type="button" class="qchip" data-target="dep-amount" data-add="10000">+10,000</button>
               <button type="button" class="qchip qchip-clear" data-target="dep-amount" data-clear="1">✕ Clear</button>
             </div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:0">
-            <div class="form-label-row">
-              <label class="form-label" for="dep-date">Deposit Date <span class="text-error">*</span></label>
-              <div class="date-presets">
-                <button type="button" class="date-pill" data-target="dep-date" data-preset="today">Today</button>
-                <button type="button" class="date-pill" data-target="dep-date" data-preset="yesterday">Yesterday</button>
-              </div>
-            </div>
-            <input type="date" id="dep-date" class="form-input" required>
           </div>
 
           <!-- Row 2: Left Column (Receipt & Remarks) & Right Column (Attachment) -->
@@ -3156,7 +3156,18 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
 
         <!-- Dual-Column Pro Layout -->
         <div class="modal-form-grid">
-          <!-- Row 1: Slip Amount & Slip Date in the same row -->
+          <!-- Row 1: Slip Date & Slip Amount in the same row -->
+          <div class="form-group" style="margin-bottom:0">
+            <div class="form-label-row">
+              <label class="form-label" for="slip-date">Date <span class="text-error">*</span></label>
+              <div class="date-presets">
+                <button type="button" class="date-pill" data-target="slip-date" data-preset="today">Today</button>
+                <button type="button" class="date-pill" data-target="slip-date" data-preset="yesterday">Yesterday</button>
+              </div>
+            </div>
+            <input type="date" id="slip-date" class="form-input" required>
+          </div>
+
           <div class="form-group" style="margin-bottom:0">
             <div class="form-label-row">
               <label class="form-label" for="slip-amount">Slip Amount <span class="text-error">*</span></label>
@@ -3174,17 +3185,6 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <button type="button" class="qchip" data-target="slip-amount" data-add="5000">+5,000</button>
               <button type="button" class="qchip qchip-clear" data-target="slip-amount" data-clear="1">✕ Clear</button>
             </div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:0">
-            <div class="form-label-row">
-              <label class="form-label" for="slip-date">Date <span class="text-error">*</span></label>
-              <div class="date-presets">
-                <button type="button" class="date-pill" data-target="slip-date" data-preset="today">Today</button>
-                <button type="button" class="date-pill" data-target="slip-date" data-preset="yesterday">Yesterday</button>
-              </div>
-            </div>
-            <input type="date" id="slip-date" class="form-input" required>
           </div>
 
           <!-- Row 2: Vendor / Person Name (Full Width) -->
@@ -3403,7 +3403,18 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
       <div class="modal-body">
         <!-- Dual-Column Pro Grid -->
         <div class="modal-form-grid">
-          <!-- Row 1: Amount & Bill Date in the same row -->
+          <!-- Row 1: Bill Date & Amount in the same row -->
+          <div class="form-group" style="margin-bottom:0">
+            <div class="form-label-row">
+              <label class="form-label" for="bill-date">Bill Date <span class="text-error">*</span></label>
+              <div class="date-presets">
+                <button type="button" class="date-pill" data-target="bill-date" data-preset="today">Today</button>
+                <button type="button" class="date-pill" data-target="bill-date" data-preset="yesterday">Yesterday</button>
+              </div>
+            </div>
+            <input type="date" id="bill-date" class="form-input" required>
+          </div>
+
           <div class="form-group" style="margin-bottom:0">
             <div class="form-label-row">
               <label class="form-label" for="bill-amount">Bill Amount <span class="text-error">*</span></label>
@@ -3422,17 +3433,6 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <button type="button" class="qchip" data-target="bill-amount" data-add="10000">+10,000</button>
               <button type="button" class="qchip qchip-clear" data-target="bill-amount" data-clear="1">✕ Clear</button>
             </div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:0">
-            <div class="form-label-row">
-              <label class="form-label" for="bill-date">Bill Date <span class="text-error">*</span></label>
-              <div class="date-presets">
-                <button type="button" class="date-pill" data-target="bill-date" data-preset="today">Today</button>
-                <button type="button" class="date-pill" data-target="bill-date" data-preset="yesterday">Yesterday</button>
-              </div>
-            </div>
-            <input type="date" id="bill-date" class="form-input" required>
           </div>
 
           <!-- Row 2: Bill / Invoice # & Label ID -->
@@ -3589,6 +3589,11 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
         </div>
         
         <div class="form-group">
+          <label class="form-label" for="accounts-amount">Amount to Send</label>
+          <input type="number" id="accounts-amount" class="form-input" required min="1" step="0.01">
+        </div>
+
+        <div class="form-group">
           <label class="form-label" for="accounts-bill-type">Bill Type</label>
           <select id="accounts-bill-type" class="form-select" required onchange="app.ui.calculateAccountsBatch()">
             <option value="">Select Bill Type</option>
@@ -3604,11 +3609,6 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
           </div>
         </div>
         
-        <div class="form-group">
-          <label class="form-label" for="accounts-amount">Amount to Send</label>
-          <input type="number" id="accounts-amount" class="form-input" required min="1" step="0.01">
-        </div>
-
         <div class="form-group">
           <label class="form-label" for="accounts-ref">Reference No (Optional)</label>
           <input type="text" id="accounts-ref" class="form-input" placeholder="e.g. Batch #123">
@@ -3695,6 +3695,12 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
         </div>
         
         <div class="form-group">
+          <label class="form-label" for="transfer-amount">Transfer Amount (₹)</label>
+          <input type="number" step="0.01" min="0.01" id="transfer-amount" class="form-input" inputmode="decimal" placeholder="0.00" required>
+          <span class="form-help-error hidden" id="transfer-amount-error-help">Transfer amount exceeds pending bills!</span>
+        </div>
+
+        <div class="form-group">
           <label class="form-label" for="transfer-type">Transfer Type</label>
           <select id="transfer-type" class="form-select" required>
             <option value="imprest">Imprest Noor Hospital Entry (Advance)</option>
@@ -3707,12 +3713,6 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
             <span class="detail-badge-label">Available Pending Limit</span>
             <span class="detail-badge-val text-warning" id="transfer-pending-limit-display">₹0.00</span>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="transfer-amount">Transfer Amount (₹)</label>
-          <input type="number" step="0.01" min="0.01" id="transfer-amount" class="form-input" inputmode="decimal" placeholder="0.00" required>
-          <span class="form-help-error hidden" id="transfer-amount-error-help">Transfer amount exceeds pending bills!</span>
         </div>
         
         <div class="form-group">
@@ -4240,6 +4240,27 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
     </div>
     <form id="form-cb-add">
       <div class="modal-body">
+        <!-- Date Row -->
+        <div class="form-group">
+          <label class="form-label" for="cb-date">Date <span class="text-error">*</span></label>
+          <input type="date" id="cb-date" class="form-input" required>
+        </div>
+
+        <!-- Amount Input + Quick Chips -->
+        <div class="form-group" style="margin-top:0.85rem;">
+          <label class="form-label" for="cb-amount">Amount (₹) <span class="text-error">*</span></label>
+          <input type="number" id="cb-amount" class="form-input form-input-lg" placeholder="Enter amount (e.g. 170)" step="any" min="1" required autocomplete="off">
+          <div class="qchip-row" style="margin-top:0.4rem; display:flex; gap:0.35rem; flex-wrap:wrap;">
+            <button type="button" class="qchip" data-cb-amt="50">+50</button>
+            <button type="button" class="qchip" data-cb-amt="100">+100</button>
+            <button type="button" class="qchip" data-cb-amt="170">+170</button>
+            <button type="button" class="qchip" data-cb-amt="500">+500</button>
+            <button type="button" class="qchip" data-cb-amt="1000">+1,000</button>
+            <button type="button" class="qchip qchip-clear" data-cb-amt="clear">✕ Clear</button>
+          </div>
+          <div class="rcpt-words-preview" id="cb-words-preview" style="margin-top:0.45rem;">—</div>
+        </div>
+
         <!-- Visual Radio Selection for Flow Direction -->
         <label class="form-label" style="margin-bottom:0.4rem;">Select Direction <span class="text-error">*</span></label>
         <div class="cb-radio-grid">
@@ -4262,27 +4283,6 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
             <div class="cb-radio-title">Muhasib &rarr; Hospital</div>
             <div class="cb-radio-sub">Drawn from Muhasib Cashbox</div>
           </div>
-        </div>
-
-        <!-- Amount Input + Quick Chips -->
-        <div class="form-group" style="margin-top:0.85rem;">
-          <label class="form-label" for="cb-amount">Amount (₹) <span class="text-error">*</span></label>
-          <input type="number" id="cb-amount" class="form-input form-input-lg" placeholder="Enter amount (e.g. 170)" step="any" min="1" required autocomplete="off">
-          <div class="qchip-row" style="margin-top:0.4rem; display:flex; gap:0.35rem; flex-wrap:wrap;">
-            <button type="button" class="qchip" data-cb-amt="50">+50</button>
-            <button type="button" class="qchip" data-cb-amt="100">+100</button>
-            <button type="button" class="qchip" data-cb-amt="170">+170</button>
-            <button type="button" class="qchip" data-cb-amt="500">+500</button>
-            <button type="button" class="qchip" data-cb-amt="1000">+1,000</button>
-            <button type="button" class="qchip qchip-clear" data-cb-amt="clear">✕ Clear</button>
-          </div>
-          <div class="rcpt-words-preview" id="cb-words-preview" style="margin-top:0.45rem;">—</div>
-        </div>
-
-        <!-- Date Row -->
-        <div class="form-group">
-          <label class="form-label" for="cb-date">Date <span class="text-error">*</span></label>
-          <input type="date" id="cb-date" class="form-input" required>
         </div>
       </div>
       <div class="modal-footer">
@@ -4308,13 +4308,13 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
         <div class="rcpt-move-summary" id="cb-settle-record-info" style="margin-bottom:0.9rem;"></div>
 
         <div class="form-group">
-          <label class="form-label" for="cb-settle-amount">Return Amount (₹) <span class="text-error">*</span></label>
-          <input type="number" id="cb-settle-amount" class="form-input form-input-lg" step="any" min="1" required>
+          <label class="form-label" for="cb-settle-date">Settlement Date <span class="text-error">*</span></label>
+          <input type="date" id="cb-settle-date" class="form-input" required>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="cb-settle-date">Settlement Date <span class="text-error">*</span></label>
-          <input type="date" id="cb-settle-date" class="form-input" required>
+          <label class="form-label" for="cb-settle-amount">Return Amount (₹) <span class="text-error">*</span></label>
+          <input type="number" id="cb-settle-amount" class="form-input form-input-lg" step="any" min="1" required>
         </div>
       </div>
       <div class="modal-footer">
@@ -4399,17 +4399,17 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
           <input type="date" id="ap-date" class="form-input" required>
         </div>
         <div class="form-group">
+          <label class="form-label" for="ap-amount">Advance Amount (₹) <span class="text-error">*</span></label>
+          <input type="number" id="ap-amount" class="form-input font-mono" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal" required>
+          <div class="ap-edit-hint" id="ap-edit-hint"></div>
+        </div>
+        <div class="form-group">
           <label class="form-label" for="ap-party">Party / Vendor Name <span class="text-error">*</span></label>
           <input type="text" id="ap-party" class="form-input" placeholder="e.g. Apex Surgicals" autocomplete="off" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="ap-bill">Bill / Reference No. <span style="font-weight:400;color:var(--text-muted)">(Optional)</span></label>
           <input type="text" id="ap-bill" class="form-input" placeholder="e.g. INV-1042 / Purchase Ref" autocomplete="off">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="ap-amount">Advance Amount (₹) <span class="text-error">*</span></label>
-          <input type="number" id="ap-amount" class="form-input font-mono" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal" required>
-          <div class="ap-edit-hint" id="ap-edit-hint"></div>
         </div>
         <div class="form-group">
           <label class="form-label" for="ap-remarks">Remarks <span style="font-weight:400;color:var(--text-muted)">(Optional)</span></label>
@@ -4651,72 +4651,7 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
   function $(id){return document.getElementById(id);}
   function ready(fn){if(document.readyState!=="loading")fn();else document.addEventListener("DOMContentLoaded",fn);}
 
-  // 1. Instant Global Event Delegation for Chips (works reliably on mobile tap & desktop click)
-  document.addEventListener("click", function(e) {
-    // Amount Quick Chips (+100, +500, +1k, +5k, Clear)
-    var qchip = e.target.closest(".qchip");
-    if (qchip) {
-      e.preventDefault();
-      var targetId = qchip.dataset.target || (qchip.closest("#dialog-slip-add") ? "slip-amount" : "bill-amount");
-      var amtInput = $(targetId);
-      if (amtInput) {
-        var curVal = parseFloat(amtInput.value) || 0;
-        if (qchip.dataset.clear) {
-          amtInput.value = "";
-        } else {
-          var addVal = parseFloat(qchip.dataset.add) || 0;
-          amtInput.value = (curVal + addVal).toFixed(2).replace(/\.00$/, '');
-        }
-        amtInput.dispatchEvent(new Event("input", { bubbles: true }));
-        amtInput.dispatchEvent(new Event("change", { bubbles: true }));
-        amtInput.focus();
-      }
-      return;
-    }
-
-
-    // Segmented Buttons (slip-seg, bill-seg)
-    var segBtn = e.target.closest(".seg-control .seg-btn");
-    if (segBtn) {
-      e.preventDefault();
-      var parentSeg = segBtn.closest(".seg-control");
-      var val = segBtn.dataset.val;
-      if (parentSeg && val) {
-        parentSeg.querySelectorAll(".seg-btn").forEach(function(b) {
-          b.classList.toggle("active", b === segBtn || b.dataset.val === val);
-        });
-        if (parentSeg.id === "slip-seg") {
-          var sSel = $("slip-exp-type");
-          if (sSel && sSel.value !== val) {
-            sSel.value = val;
-            sSel.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        } else if (parentSeg.id === "bill-seg") {
-          var bSel = $("bill-exp-type");
-          if (bSel && bSel.value !== val) {
-            bSel.value = val;
-            bSel.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        }
-      }
-      return;
-    }
-
-    // Remark Chips (Paid in full, Monthly stock, Urgent)
-    var remarkChip = e.target.closest(".remark-chips button, [data-remark]");
-    if (remarkChip) {
-      e.preventDefault();
-      var remArea = remarkChip.closest("#dialog-slip-add") ? $("slip-remarks") : $("bill-remarks");
-      if (remArea && remarkChip.dataset.remark) {
-        var rText = remarkChip.dataset.remark;
-        remArea.value = remArea.value ? remArea.value.replace(/\s+$/, '') + " | " + rText : rText;
-        remArea.dispatchEvent(new Event("input", { bubbles: true }));
-        remArea.focus();
-      }
-      return;
-    }
-  });
-
+  // Chip / segmented-control clicks are handled once in app.js (avoid double-applying amounts).
   ready(function(){
     var tries=0;
     var timer=setInterval(function(){

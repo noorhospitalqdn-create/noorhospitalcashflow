@@ -2342,6 +2342,17 @@ html[data-theme="light"] .donut-glass-center {
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 .form-input, .form-select, .form-textarea { padding-left: 0.9rem; }
+/* Hide number-input spinner arrows so amounts only change by typing */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  margin: 0 !important;
+}
+input[type="number"] {
+  -moz-appearance: textfield !important;
+  appearance: textfield !important;
+}
 .search-input:focus, .form-input:focus, .form-select:focus, .form-textarea:focus {
   border-color: var(--modal-accent, var(--primary));
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
@@ -3079,6 +3090,8 @@ input[type="number"] {
 }
 .amt-hero:focus-within {
   border-color: var(--modal-accent, #6366f1);
+  outline: 2px solid var(--modal-accent, var(--primary));
+  outline-offset: 2px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 3px var(--modal-accent-glow, rgba(99, 102, 241, 0.2)), 0 8px 24px rgba(0, 0, 0, 0.25);
   background: var(--bg-card);
 }
@@ -3291,6 +3304,8 @@ input[type="number"] {
 .modal-form-grid .amt-input-wrap:focus-within,
 .modal-dialog .amt-input-wrap-boxed:focus-within {
   border-color: var(--modal-accent, var(--primary));
+  outline: 2px solid var(--modal-accent, var(--primary));
+  outline-offset: 2px;
   box-shadow: 0 0 0 3px var(--modal-accent-glow, rgba(99, 102, 241, 0.2));
   background: var(--bg-input-focus, var(--bg-card));
 }

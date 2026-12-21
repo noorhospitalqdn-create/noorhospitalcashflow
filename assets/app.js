@@ -3706,6 +3706,83 @@ const app = {
       app.ui.restoreActivePanel();
     },
 
+    /**
+     * Entry-form UX guards:
+     * - Keep Tab moving through real form fields (skip quick chips / preset cards / hidden selects).
+     * - Prevent mouse wheel and arrow keys from changing number inputs (amounts change by typing only).
+     */
+    initEntryFormUX() {
+      if (app.ui._entryFormUXBound) return;
+      app.ui._entryFormUXBound = true;
+
+      const AUX_SELECTOR = '.qchip, .date-pill, .rchip, .float-cat-card, .dept-card, .source-chip, .shift-chip, .recent-vendor-chip, .recent-vendors button, #recent-receipt-vendors button, .hidden-select';
+      const markAux = (root) => {
+        if (!root || root.nodeType !== 1) return;
+        if (root.matches && root.matches(AUX_SELECTOR) && !root.hasAttribute('tabindex')) {
+          root.setAttribute('tabindex', '-1');
+        }
+        if (root.querySelectorAll) {
+          root.querySelectorAll(AUX_SELECTOR).forEach(el => {
+            if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+          });
+        }
+      };
+      app.ui._markAux = markAux;
+      markAux(document.body);
+
+      // Watch dynamically added chips / cards / hidden selects so they never enter the Tab order.
+      try {
+        const mo = new MutationObserver((mutations) => {
+          for (const m of mutations) {
+            for (const n of m.addedNodes) {
+              if (n.nodeType === 1) markAux(n);
+            }
+          }
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+      } catch (e) {}
+
+      // Never allow mouse wheel scrolling to change a number input value.
+      document.addEventListener('wheel', (e) => {
+        const t = e.target;
+        if (t && t.tagName === 'INPUT' && t.type === 'number') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, { passive: false, capture: true });
+
+      // Block accidental ArrowUp / ArrowDown stepping on number inputs.
+      document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        if (t && t.tagName === 'INPUT' && t.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+          e.preventDefault();
+          return;
+        }
+        // Date inputs normally trap Tab across day/month/year sub-fields.
+        // Make one Tab jump straight to the next field (amount) with a visible highlight.
+        if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey && t && t.tagName === 'INPUT' && t.type === 'date') {
+          const dlg = t.closest('dialog[open]');
+          const scope = dlg || t.form || document;
+          const focusables = Array.from(scope.querySelectorAll('input, select, textarea, button, a[href], [tabindex]'))
+            .filter(el => {
+              if (el.disabled || el.tabIndex < 0) return false;
+              if (el.tagName === 'INPUT' && el.type === 'hidden') return false;
+              if (el.closest('details:not([open])')) return false;
+              const st = getComputedStyle(el);
+              return st.display !== 'none' && st.visibility !== 'hidden';
+            });
+          const idx = focusables.indexOf(t);
+          if (idx >= 0) {
+            const next = focusables[idx + (e.shiftKey ? -1 : 1)];
+            if (next) {
+              e.preventDefault();
+              next.focus();
+            }
+          }
+        }
+      }, true);
+    },
+
     initKeyboardShortcuts() {
       document.addEventListener('keydown', (e) => {
         // Only proceed if Ctrl, Cmd, or Alt key is pressed
@@ -4517,14 +4594,14 @@ const app = {
         + `<button type="button" class="btn btn-secondary btn-xs" style="margin-left:auto;" onclick="app.ui.removeConvertSplitRow(this)">✕ Remove</button>`
         + `</div>`
         + `<div class="grid-2">`
-        + `<div class="form-group" style="margin:0;"><label class="form-label">Vendor *</label><select class="form-select convert-split-vendor" required>${app.ui._convertSplitVendorOptions(vendorPrefill)}</select></div>`
+        + `<div class="form-group" style="margin:0;"><label class="form-label">Bill Date *</label><input type="date" class="form-input convert-split-date" value="${defaultDate}" required></div>`
         + `<div class="form-group" style="margin:0;"><label class="form-label">Amount (₹) *</label><input type="number" step="0.01" min="0.01" class="form-input convert-split-amount" inputmode="decimal" placeholder="0.00" value="${amountPrefill}" required></div>`
         + `</div>`
         + `<div class="grid-2 convert-split-row-bill">`
+        + `<div class="form-group" style="margin:0;"><label class="form-label">Vendor *</label><select class="form-select convert-split-vendor" required>${app.ui._convertSplitVendorOptions(vendorPrefill)}</select></div>`
         + `<div class="form-group" style="margin:0;"><label class="form-label">Bill / Invoice # *</label><input type="text" class="form-input font-mono convert-split-billno" placeholder="INV-1002" required></div>`
-        + `<div class="form-group" style="margin:0;"><label class="form-label">Head *</label><select class="form-select convert-split-head" required>${app.ui._convertSplitHeadOptions()}</select></div>`
         + `</div>`
-        + `<div class="form-group" style="margin:0;"><label class="form-label">Bill Date *</label><input type="date" class="form-input convert-split-date" value="${defaultDate}" required></div>`;
+        + `<div class="form-group" style="margin:0;"><label class="form-label">Head *</label><select class="form-select convert-split-head" required>${app.ui._convertSplitHeadOptions()}</select></div>`;
       wrap.appendChild(row);
       row.querySelector('.convert-split-amount').addEventListener('input', () => app.ui.recalcConvertSplitTotal());
       app.ui.recalcConvertSplitTotal();
@@ -14340,6 +14417,7 @@ tfoot .r{text-align:right;}
       
       // 2. Setup Listeners
       app.ui.init();
+      app.ui.initEntryFormUX();
 
       // 2b. Setup Mobile-specific behaviors
       app.mobile.init();
