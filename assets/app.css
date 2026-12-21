@@ -3326,6 +3326,48 @@ input[type="number"] {
   min-width: 44px;
 }
 
+/* Shared helper strip under the Date + Amount row (keeps both columns aligned) */
+.amt-extras-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  margin-top: -6px;
+}
+.amt-extras-row .amt-words {
+  margin-top: 0;
+}
+.amt-extras-row .quick-chips {
+  margin-top: 0;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+}
+
+/* Single-column entry forms: keep Date field the same size as the other inputs */
+dialog#dialog-accounts-add input[type="date"].form-input,
+dialog#dialog-transfer-add input[type="date"].form-input,
+dialog#dialog-cash-borrow-add input[type="date"].form-input,
+dialog#dialog-cash-borrow-settle input[type="date"].form-input,
+dialog#dialog-ap-add input[type="date"].form-input,
+dialog#dialog-ap-adjust input[type="date"].form-input,
+dialog#dialog-upi-add input[type="date"].form-input,
+dialog#dialog-slip-convert input[type="date"].form-input {
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.25;
+  min-height: 40px;
+  padding: 0.65rem 0.9rem;
+  font-family: var(--font-sans);
+}
+
+/* Breathing room for the summary badge rows (e.g. Available Pending Limit) */
+.details-badge-row {
+  margin-bottom: 14px;
+}
+
 /* ─── Segmented Control — Premium Tabbed Switch ─── */
 .seg-control {
   display: grid;

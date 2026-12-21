@@ -60,7 +60,7 @@
   </style>
 
   <!-- Main Stylesheet (Versioned for cache-busting) -->
-  <link rel="stylesheet" href="assets/app.css?v=20261221_1">
+  <link rel="stylesheet" href="assets/app.css?v=20261221_2">
   <link rel="stylesheet" href="assets/staff-receipts.css?v=20261010_17">
   <link rel="stylesheet" href="assets/cash-borrow.css?v=20261013_10">
   <link rel="stylesheet" href="assets/notepad.css?v=20261210_1">
@@ -71,11 +71,11 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261221_1" defer></script>
+  <script src="assets/app.js?v=20261221_2" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261210_1" defer></script>
-  <script src="assets/advance-payments.js?v=20261221_1" defer></script>
+  <script src="assets/advance-payments.js?v=20261221_2" defer></script>
 </head>
 <body>
 
@@ -2803,6 +2803,10 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <span class="amt-cur">₹</span>
               <input type="number" step="0.01" min="0.01" id="adv-amount" class="amt-input" inputmode="decimal" placeholder="0.00" required autocomplete="off">
             </div>
+          </div>
+
+          <!-- Amount helper strip: words + quick chips, aligned under Date & Amount -->
+          <div class="amt-extras-row">
             <div class="amt-words" id="adv-amount-words">Zero Rupees</div>
             <div class="quick-chips">
               <button type="button" class="qchip" data-target="adv-amount" data-add="500">+500</button>
@@ -2915,6 +2919,10 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <span class="amt-cur">₹</span>
               <input type="number" step="0.01" min="0.01" id="hosp-amount" class="amt-input" inputmode="decimal" placeholder="0.00" required autocomplete="off">
             </div>
+          </div>
+
+          <!-- Amount helper strip: words + quick chips, aligned under Date & Amount -->
+          <div class="amt-extras-row">
             <div class="amt-words" id="hosp-amount-words">Zero Rupees</div>
             <div class="quick-chips">
               <button type="button" class="qchip" data-target="hosp-amount" data-add="500">+500</button>
@@ -3055,6 +3063,10 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <span class="amt-cur">₹</span>
               <input type="number" step="0.01" min="0.01" id="dep-amount" class="amt-input" inputmode="decimal" placeholder="0.00" required autocomplete="off">
             </div>
+          </div>
+
+          <!-- Amount helper strip: words + quick chips, aligned under Date & Amount -->
+          <div class="amt-extras-row">
             <div class="amt-words" id="dep-amount-words">Zero Rupees</div>
             <div class="quick-chips">
               <button type="button" class="qchip" data-target="dep-amount" data-add="500">+500</button>
@@ -3177,6 +3189,10 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <span class="amt-cur">₹</span>
               <input type="number" step="0.01" min="0.01" id="slip-amount" class="amt-input" inputmode="decimal" placeholder="0.00" required autocomplete="off">
             </div>
+          </div>
+
+          <!-- Amount helper strip: words + quick chips, aligned under Date & Amount -->
+          <div class="amt-extras-row">
             <div class="amt-words" id="slip-amount-words">Zero Rupees</div>
             <div class="quick-chips">
               <button type="button" class="qchip" data-target="slip-amount" data-add="100">+100</button>
@@ -3424,6 +3440,10 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
               <span class="amt-cur">₹</span>
               <input type="number" step="0.01" min="0.01" id="bill-amount" class="amt-input" inputmode="decimal" placeholder="0.00" required autocomplete="off">
             </div>
+          </div>
+
+          <!-- Amount helper strip: words + quick chips, aligned under Date & Amount -->
+          <div class="amt-extras-row">
             <div class="amt-words" id="bill-amount-words">Zero Rupees</div>
             <div class="quick-chips">
               <button type="button" class="qchip" data-target="bill-amount" data-add="100">+100</button>
