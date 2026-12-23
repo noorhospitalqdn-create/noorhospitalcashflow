@@ -437,6 +437,21 @@
       min-height: 1.5em;
       overflow-wrap: anywhere;
     }
+    /* Continuation-page mirror of Details of payment: same box as the page-1 textarea */
+    .top-field-value.details-mirror {
+      box-sizing: border-box;
+      border: 1px solid #4b5563;
+      padding: 6px 8px;
+      min-height: 62px;
+      max-height: 72px;
+      height: 68px;
+      overflow: hidden;
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
     /* Markazi row: give the last label enough width so "Nigran Markazi Shoba
        Imprest" always stays on ONE line */
     .markazi-nigran {
@@ -525,6 +540,13 @@
         background-image: none !important;
       }
       #paymentDetails {
+        min-height: 62px !important;
+        max-height: 72px !important;
+        height: 68px !important;
+        overflow: hidden !important;
+        border: 1px solid #333333 !important;
+      }
+      .top-field-value.details-mirror {
         min-height: 62px !important;
         max-height: 72px !important;
         height: 68px !important;
@@ -722,7 +744,16 @@
 
     <!-- Section: Details of payment -->
     <div class="section-bar mb-1.5 flex flex-wrap items-center justify-between gap-1">
-      <span>Details of payment</span>
+      <span class="flex flex-wrap items-center gap-2">
+        <span>Details of payment</span>
+        <span class="no-print inline-flex items-center gap-1.5 font-normal text-xs" title="Choose whether the Details of payment text appears only on Page 1 or on every page (also applies to print)">
+          <label for="paymentDetailsScope" class="text-white text-[11px] font-medium">Show on:</label>
+          <select id="paymentDetailsScope" aria-label="Show Details of payment on" class="bg-white text-gray-900 border border-gray-300 rounded px-2 py-0.5 text-xs outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer">
+            <option value="page1">Page 1 only</option>
+            <option value="all">All pages</option>
+          </select>
+        </span>
+      </span>
       <div class="no-print flex items-center gap-1.5 font-normal text-xs">
         <label for="paymentDetailsTemplateSelect" class="text-white text-[11px] font-medium hidden sm:inline">Template:</label>
         <select id="paymentDetailsTemplateSelect" class="bg-white text-gray-900 border border-gray-300 rounded px-2 py-0.5 text-xs outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer">
@@ -1042,9 +1073,11 @@
         const id = el.id;
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
           const m = document.createElement('div');
-          m.className = 'top-field-value mirror';
+          m.className = 'top-field-value mirror' + (id === 'paymentDetails' ? ' details-mirror' : '');
           m.setAttribute('data-mirror', id);
-          if (el.tagName === 'TEXTAREA') {
+          if (id === 'paymentDetails') {
+            // Styled by .details-mirror so screen + print match the page-1 textarea
+          } else if (el.tagName === 'TEXTAREA') {
             m.style.cssText = 'border:1px solid #4b5563;padding:6px 8px;min-height:3.6em;white-space:pre-wrap;font-weight:400;';
           } else {
             // No underline/border — page-1 Budget fields have no lines either
@@ -1058,16 +1091,29 @@
       return clone;
     }
 
+    // ===== Details of payment: Page 1 only or All pages (remembered) =====
+    const DETAILS_SCOPE_KEY = 'noor_payment_form_details_scope';
+    function detailsShowOnAllPages() {
+      const sel = document.getElementById('paymentDetailsScope');
+      return !!(sel && sel.value === 'all');
+    }
+
     /* Copy page-1 field values into every continuation-page mirror */
     function syncHeaderMirrors() {
+      const showDetailsEverywhere = detailsShowOnAllPages();
       document.querySelectorAll('[data-mirror]').forEach(el => {
         const mirrorId = el.getAttribute('data-mirror');
-        // Details of payment text only shows on Page 1 (continuation pages stay blank)
+        const src = document.getElementById(mirrorId);
+        // Details of payment text can stay on Page 1 only, or repeat on every page
         if (mirrorId === 'paymentDetails') {
-          el.textContent = '';
+          el.textContent = (showDetailsEverywhere && src) ? (src.value || '') : '';
+          if (src) {
+            el.style.fontSize = src.style.fontSize || '';
+            el.style.lineHeight = src.style.lineHeight || '';
+            el.style.padding = src.style.padding || '';
+          }
           return;
         }
-        const src = document.getElementById(mirrorId);
         if (src) el.textContent = src.value || '';
       });
     }
@@ -1144,6 +1190,7 @@
         el.style.fontSize = '';
         el.style.lineHeight = '';
         el.style.padding = '';
+        syncHeaderMirrors();
         return;
       }
 
@@ -1166,6 +1213,8 @@
         }
         el.style.fontSize = currentFont.toFixed(2) + 'px';
       }
+      // Continuation-page mirrors reuse the exact same fitted font/padding
+      syncHeaderMirrors();
     }
 
     /* Only the LAST page must not force a blank sheet after it */
@@ -2992,6 +3041,24 @@
       });
     })();
 
+    // ===== Details of payment: show on Page 1 only or all pages (remembered) =====
+    (function initPaymentDetailsScope() {
+      const sel = document.getElementById('paymentDetailsScope');
+      if (!sel) return;
+      try {
+        const saved = localStorage.getItem(DETAILS_SCOPE_KEY);
+        if (saved === 'all' || saved === 'page1') sel.value = saved;
+      } catch (_) {}
+      sel.addEventListener('change', () => {
+        try { localStorage.setItem(DETAILS_SCOPE_KEY, sel.value); } catch (_) {}
+        fitPaymentDetailsText();
+        formToast(sel.value === 'all'
+          ? 'Details of payment will now show on all pages.'
+          : 'Details of payment will now show on Page 1 only.');
+      });
+      syncHeaderMirrors();
+    })();
+
     window.addEventListener('beforeprint', () => {
       // Catch any manual vendor name that hasn't been committed yet (no blur happened)
       document.querySelectorAll('.name-input').forEach(inp => {
@@ -3251,6 +3318,7 @@
           posAdvance: readVal('posAdvance'),
           posBills: readVal('posBills'),
           paymentDetails: readVal('paymentDetails'),
+          paymentDetailsScope: readVal('paymentDetailsScope') || 'page1',
           stampDate: readVal('stampDateInput'),
           stampVisible: !!(document.getElementById('stampToggle') && document.getElementById('stampToggle').checked)
         };
@@ -3411,6 +3479,12 @@
         if (stampBox && typeof h.stampVisible === 'boolean') {
           stampBox.checked = h.stampVisible;
           stampBox.dispatchEvent(new Event('change'));
+        }
+
+        const scopeEl = document.getElementById('paymentDetailsScope');
+        if (scopeEl && (h.paymentDetailsScope === 'all' || h.paymentDetailsScope === 'page1')) {
+          scopeEl.value = h.paymentDetailsScope;
+          try { localStorage.setItem(DETAILS_SCOPE_KEY, scopeEl.value); } catch (_) {}
         }
 
         // Rebuild the pages exactly as exported
