@@ -6178,7 +6178,7 @@ dialog#dialog-head-bills {
 
 .hbs-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 .hbs-sum-card {
@@ -6190,8 +6190,12 @@ dialog#dialog-head-bills {
   min-width: 0;
 }
 .hbs-sum-card.is-total { border-left-color: var(--primary, #0f766e); }
-.hbs-sum-card.is-sayer { border-left-color: var(--emerald, #059669); }
+.hbs-sum-card.is-adv-sayer { border-left-color: var(--tertiary, #7c3aed); }
+.hbs-sum-card.is-hosp-sayer { border-left-color: var(--emerald, #059669); }
 .hbs-sum-card.is-current { border-left-color: var(--amber, #d97706); }
+.hbs-sum-card.is-adv-sayer .hbs-sum-value { color: var(--tertiary, #7c3aed); }
+.hbs-sum-card.is-hosp-sayer .hbs-sum-value { color: var(--emerald, #059669); }
+.hbs-sum-card.is-current .hbs-sum-value { color: var(--amber, #d97706); }
 .hbs-sum-label {
   font-size: 0.67rem;
   font-weight: 800;
@@ -6324,7 +6328,12 @@ dialog#dialog-head-bills {
   background: currentColor;
   flex-shrink: 0;
 }
-.hbs-status-pill.is-sayer {
+.hbs-status-pill.is-adv-sayer {
+  background: var(--tertiary-light, #f5f3ff);
+  color: var(--tertiary, #7c3aed);
+  border-color: rgba(139, 92, 246, 0.35);
+}
+.hbs-status-pill.is-hosp-sayer {
   background: var(--emerald-light, #ecfdf5);
   color: var(--emerald, #059669);
   border-color: var(--emerald-border, #a7f3d0);
@@ -6348,6 +6357,9 @@ dialog#dialog-head-bills {
 #dialog-head-bills .modal-footer { justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hbs-footer-note { font-size: 0.76rem; color: var(--text-muted, #64748b); font-weight: 600; }
 
+@media (max-width: 760px) {
+  .hbs-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 620px) {
   .hbs-summary { grid-template-columns: 1fr; }
   .hbs-sum-card { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 8px 12px; }

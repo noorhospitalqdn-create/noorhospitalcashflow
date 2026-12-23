@@ -8251,7 +8251,7 @@ const app = {
           key: 'sayer',
           type,
           label: type === 'hospital' ? 'Hospital Bill Sayer' : 'Muhasib Bill Sayer',
-          cls: 'is-sayer',
+          cls: type === 'hospital' ? 'is-hosp-sayer' : 'is-adv-sayer',
           batch: String(bill.clearBatch || '').trim(),
           clearedAt: bill.clearedAt || ''
         };
@@ -8305,7 +8305,8 @@ const app = {
       });
 
       const sumAmt = (arr) => arr.reduce((s, it) => s + (Number(it.bill.amount) || 0), 0);
-      const sayerItems = items.filter(it => it.info.key === 'sayer');
+      const advSayerItems = items.filter(it => it.info.key === 'sayer' && it.info.type === 'advance');
+      const hospSayerItems = items.filter(it => it.info.key === 'sayer' && it.info.type === 'hospital');
       const currentItems = items.filter(it => it.info.key === 'current');
 
       if (titleEl) titleEl.textContent = `Head: ${name}`;
@@ -8318,10 +8319,15 @@ const app = {
             <div class="hbs-sum-value">${items.length}</div>
             <div class="hbs-sum-sub">${app.ui.formatCurrency(sumAmt(items))}</div>
           </div>
-          <div class="hbs-sum-card is-sayer">
-            <div class="hbs-sum-label">Bill Sayer</div>
-            <div class="hbs-sum-value">${sayerItems.length}</div>
-            <div class="hbs-sum-sub">${app.ui.formatCurrency(sumAmt(sayerItems))}</div>
+          <div class="hbs-sum-card is-adv-sayer">
+            <div class="hbs-sum-label">Muhasib Bill Sayer</div>
+            <div class="hbs-sum-value">${advSayerItems.length}</div>
+            <div class="hbs-sum-sub">${app.ui.formatCurrency(sumAmt(advSayerItems))}</div>
+          </div>
+          <div class="hbs-sum-card is-hosp-sayer">
+            <div class="hbs-sum-label">Hospital Bill Sayer</div>
+            <div class="hbs-sum-value">${hospSayerItems.length}</div>
+            <div class="hbs-sum-sub">${app.ui.formatCurrency(sumAmt(hospSayerItems))}</div>
           </div>
           <div class="hbs-sum-card is-current">
             <div class="hbs-sum-label">Current Bills</div>
@@ -8331,11 +8337,13 @@ const app = {
         `;
       }
 
-      const filter = app.heads._headBillsFilter || 'all';
+      const rawFilter = app.heads._headBillsFilter || 'all';
+      const filter = ['all', 'adv_sayer', 'hosp_sayer', 'current'].includes(rawFilter) ? rawFilter : 'all';
       if (filtersEl) {
         const defs = [
           { key: 'all', label: 'All Bills', count: items.length },
-          { key: 'sayer', label: 'Bill Sayer', count: sayerItems.length },
+          { key: 'adv_sayer', label: 'Muhasib Bill Sayer', count: advSayerItems.length },
+          { key: 'hosp_sayer', label: 'Hospital Bill Sayer', count: hospSayerItems.length },
           { key: 'current', label: 'Current Bills', count: currentItems.length }
         ];
         filtersEl.innerHTML = defs.map(d =>
@@ -8343,12 +8351,18 @@ const app = {
         ).join('');
       }
 
-      const visible = filter === 'sayer' ? sayerItems : filter === 'current' ? currentItems : items;
+      const visible = filter === 'adv_sayer' ? advSayerItems
+        : filter === 'hosp_sayer' ? hospSayerItems
+        : filter === 'current' ? currentItems
+        : items;
 
       if (!items.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="hbs-empty">No bills found under this expense head yet.</td></tr>`;
       } else if (!visible.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="hbs-empty">No ${filter === 'sayer' ? 'Bill Sayer' : 'current'} bills under this head.</td></tr>`;
+        const emptyLabel = filter === 'adv_sayer' ? 'Muhasib Bill Sayer'
+          : filter === 'hosp_sayer' ? 'Hospital Bill Sayer'
+          : 'Current Bills';
+        tbody.innerHTML = `<tr><td colspan="6" class="hbs-empty">No ${emptyLabel} bills under this head.</td></tr>`;
       } else {
         tbody.innerHTML = visible.map(({ bill, info }) => {
           const billNo = app.ui.escapeHTML(bill.billNumber || '-');
