@@ -60,7 +60,7 @@
   </style>
 
   <!-- Main Stylesheet (Versioned for cache-busting) -->
-  <link rel="stylesheet" href="assets/app.css?v=20261221_2">
+  <link rel="stylesheet" href="assets/app.css?v=20261223_1">
   <link rel="stylesheet" href="assets/staff-receipts.css?v=20261010_17">
   <link rel="stylesheet" href="assets/cash-borrow.css?v=20261013_10">
   <link rel="stylesheet" href="assets/notepad.css?v=20261210_1">
@@ -71,7 +71,7 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261221_2" defer></script>
+  <script src="assets/app.js?v=20261223_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
   <script src="assets/notepad.js?v=20261210_1" defer></script>
@@ -2227,7 +2227,7 @@
           </div>
           <div class="ledger-filter-bar" style="border-left:3px solid var(--primary); display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
             <span class="ledger-total-badge" id="kpi-total-heads-badge">Total: 0 Heads</span>
-            <span class="text-sm text-muted">Same heads apply to Muhasib + Hospital bills</span>
+            <span class="text-sm text-muted">Same heads apply to Muhasib + Hospital bills &bull; Click any head to see its bills &amp; current status</span>
             <button type="button" class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="app.heads.resetFilters()">Clear</button>
           </div>
           <div class="card overflow-x" style="border-left:3px solid var(--primary);">
@@ -4503,6 +4503,47 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" onclick="app.ui.closeModal('dialog-ap-adjust')">Close</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Expense Head -> Bills under Head with Current Status (read-only) -->
+  <dialog id="dialog-head-bills" closedby="any" class="modal-dialog modal-dialog-bill">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title-row">
+          <span class="modal-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <h3 id="head-bills-title">Head Bills</h3>
+        </div>
+        <p class="modal-subtitle" id="head-bills-subtitle">All bills under this expense head with their current status</p>
+      </div>
+      <button class="modal-close-btn" type="button" onclick="app.ui.closeModal('dialog-head-bills')" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body hbs-body">
+      <div class="hbs-summary" id="head-bills-summary"></div>
+      <div class="hbs-filters" id="head-bills-filters"></div>
+      <div class="hbs-table-wrap">
+        <table class="hbs-table" id="table-head-bills">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Bill No.</th>
+              <th>Vendor</th>
+              <th>Type</th>
+              <th class="text-right">Amount</th>
+              <th>Current Status</th>
+            </tr>
+          </thead>
+          <tbody id="head-bills-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span class="hbs-footer-note" id="head-bills-footnote"></span>
+      <button type="button" class="btn btn-primary" onclick="app.ui.closeModal('dialog-head-bills')">Close</button>
     </div>
   </dialog>
 

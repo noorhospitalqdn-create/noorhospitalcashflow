@@ -8214,18 +8214,178 @@ const app = {
       tbody.innerHTML = '';
       list.forEach((h, idx) => {
         const hn = (h.name||'').trim();
+        const hnAttr = app.ui.escapeHTML(hn);
         const bills = (app.state.bills||[]).filter(b => ((b.head||b.category||'').trim().toUpperCase() === hn.toUpperCase()));
         const amt = bills.reduce((s,x) => s + (Number(x.amount)||0), 0);
-        tbody.innerHTML += `<tr>
+        const usageHtml = bills.length
+          ? `<button type="button" class="head-usage-btn" data-head="${hnAttr}" title="View all bills under ${hnAttr}" onclick="event.stopPropagation(); app.heads.openHeadBills(this.getAttribute('data-head'))">
+               <span class="head-usage-count">${bills.length}</span>
+               <span class="head-usage-amt">(${app.ui.formatCurrency(amt)})</span>
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+             </button>`
+          : '<span class="text-muted" style="opacity:0.4">-</span>';
+        tbody.innerHTML += `<tr class="head-row-clickable" data-head="${hnAttr}" title="Click to view bills under ${hnAttr}" onclick="app.heads.openHeadBills(this.getAttribute('data-head'))">
           <td class="text-center font-mono text-muted text-xs" style="opacity:0.7;">${idx+1}</td>
-          <td class="text-bold">${app.ui.escapeHTML(hn)}</td>
-          <td class="num-val text-right">${bills.length ? `<span class="font-bold">${bills.length}</span> <small class="text-muted">(${app.ui.formatCurrency(amt)})</small>` : '<span class="text-muted" style="opacity:0.4">-</span>'}</td>
+          <td class="text-bold">${hnAttr}</td>
+          <td class="num-val text-right">${usageHtml}</td>
           <td class="text-center"><div class="table-actions" style="justify-content:center;gap:6px">
-            <button type="button" class="btn-action-icon" title="Edit Head" onclick="app.heads.initiateEdit('${h.id}')" style="width:26px;height:26px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-            <button type="button" class="btn-action-icon text-error" title="Delete Head" onclick="app.heads.deleteHead('${h.id}')" style="width:26px;height:26px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+            <button type="button" class="btn-action-icon" title="Edit Head" onclick="event.stopPropagation(); app.heads.initiateEdit('${h.id}')" style="width:26px;height:26px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button type="button" class="btn-action-icon text-error" title="Delete Head" onclick="event.stopPropagation(); app.heads.deleteHead('${h.id}')" style="width:26px;height:26px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
           </div></td>
         </tr>`;
       });
+      // Keep the head-bills modal fresh if a background sync updates bills while it is open
+      const hbDialog = document.getElementById('dialog-head-bills');
+      if (hbDialog && hbDialog.open && app.heads._activeHead) app.heads.renderHeadBillsModal();
+    },
+
+    /* ===== Expense Head -> Bills under that head with current status (read-only) ===== */
+    _activeHead: '',
+    _headBillsFilter: 'all',
+
+    billStatusInfo(bill) {
+      const type = String(bill.expenseType || '').toLowerCase().trim() === 'hospital' ? 'hospital' : 'advance';
+      const cleared = type === 'hospital' ? bill.status === 'hosp_cleared' : bill.status === 'adv_cleared';
+      if (cleared) {
+        return {
+          key: 'sayer',
+          type,
+          label: type === 'hospital' ? 'Hospital Bill Sayer' : 'Muhasib Bill Sayer',
+          cls: 'is-sayer',
+          batch: String(bill.clearBatch || '').trim(),
+          clearedAt: bill.clearedAt || ''
+        };
+      }
+      return {
+        key: 'current',
+        type,
+        label: type === 'hospital' ? 'Hospital Current Bill' : 'Muhasib Current Bill',
+        cls: 'is-current',
+        batch: '',
+        clearedAt: ''
+      };
+    },
+
+    openHeadBills(headName) {
+      const name = String(headName || '').trim();
+      if (!name) return;
+      app.heads._activeHead = name;
+      app.heads._headBillsFilter = 'all';
+      app.heads.renderHeadBillsModal();
+      app.ui.openModal('dialog-head-bills');
+    },
+
+    setHeadBillsFilter(filter) {
+      app.heads._headBillsFilter = filter || 'all';
+      app.heads.renderHeadBillsModal();
+    },
+
+    renderHeadBillsModal() {
+      const name = String(app.heads._activeHead || '').trim();
+      if (!name) return;
+      const norm = name.toUpperCase();
+      const titleEl = document.getElementById('head-bills-title');
+      const subtitleEl = document.getElementById('head-bills-subtitle');
+      const summaryEl = document.getElementById('head-bills-summary');
+      const filtersEl = document.getElementById('head-bills-filters');
+      const tbody = document.getElementById('head-bills-tbody');
+      const footEl = document.getElementById('head-bills-footnote');
+      if (!tbody) return;
+
+      const items = (app.state.bills || [])
+        .filter(b => String(b.head || b.category || '').trim().toUpperCase() === norm)
+        .map(b => ({ bill: b, info: app.heads.billStatusInfo(b) }));
+
+      // Newest date first, then newest entry first
+      items.sort((a, b) => {
+        const da = String(a.bill.date || '');
+        const db = String(b.bill.date || '');
+        if (da !== db) return db.localeCompare(da);
+        return (Number(b.bill.id) || 0) - (Number(a.bill.id) || 0);
+      });
+
+      const sumAmt = (arr) => arr.reduce((s, it) => s + (Number(it.bill.amount) || 0), 0);
+      const sayerItems = items.filter(it => it.info.key === 'sayer');
+      const currentItems = items.filter(it => it.info.key === 'current');
+
+      if (titleEl) titleEl.textContent = `Head: ${name}`;
+      if (subtitleEl) subtitleEl.textContent = 'All bills under this expense head with their current status';
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="hbs-sum-card is-total">
+            <div class="hbs-sum-label">Total Bills</div>
+            <div class="hbs-sum-value">${items.length}</div>
+            <div class="hbs-sum-sub">${app.ui.formatCurrency(sumAmt(items))}</div>
+          </div>
+          <div class="hbs-sum-card is-sayer">
+            <div class="hbs-sum-label">Bill Sayer</div>
+            <div class="hbs-sum-value">${sayerItems.length}</div>
+            <div class="hbs-sum-sub">${app.ui.formatCurrency(sumAmt(sayerItems))}</div>
+          </div>
+          <div class="hbs-sum-card is-current">
+            <div class="hbs-sum-label">Current Bills</div>
+            <div class="hbs-sum-value">${currentItems.length}</div>
+            <div class="hbs-sum-sub">${app.ui.formatCurrency(sumAmt(currentItems))}</div>
+          </div>
+        `;
+      }
+
+      const filter = app.heads._headBillsFilter || 'all';
+      if (filtersEl) {
+        const defs = [
+          { key: 'all', label: 'All Bills', count: items.length },
+          { key: 'sayer', label: 'Bill Sayer', count: sayerItems.length },
+          { key: 'current', label: 'Current Bills', count: currentItems.length }
+        ];
+        filtersEl.innerHTML = defs.map(d =>
+          `<button type="button" class="hbs-filter-btn${filter === d.key ? ' active' : ''}" onclick="app.heads.setHeadBillsFilter('${d.key}')">${d.label} <span>(${d.count})</span></button>`
+        ).join('');
+      }
+
+      const visible = filter === 'sayer' ? sayerItems : filter === 'current' ? currentItems : items;
+
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="hbs-empty">No bills found under this expense head yet.</td></tr>`;
+      } else if (!visible.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="hbs-empty">No ${filter === 'sayer' ? 'Bill Sayer' : 'current'} bills under this head.</td></tr>`;
+      } else {
+        tbody.innerHTML = visible.map(({ bill, info }) => {
+          const billNo = app.ui.escapeHTML(bill.billNumber || '-');
+          const subParts = [];
+          if (bill.labelId) subParts.push(app.ui.escapeHTML(bill.labelId));
+          subParts.push(!bill.slipId ? 'Direct' : 'From Slip');
+          let metaHtml = '';
+          if (info.key === 'sayer') {
+            const lines = [];
+            if (info.batch) lines.push(app.ui.escapeHTML(`${app.ui.isBillLocked(bill) ? '🔒 ' : ''}Batch: ${info.batch}`));
+            if (info.clearedAt) lines.push(`Cleared: <span style="white-space:nowrap">${app.ui.escapeHTML(app.ui.formatDate(info.clearedAt))}</span>`);
+            metaHtml = lines.length ? lines.join('<br>') : 'In Bill Sayer';
+          } else {
+            metaHtml = info.type === 'hospital' ? 'Pending in Hospital Bills' : 'Pending in Muhasib Bills';
+          }
+          return `<tr>
+            <td class="hbs-date">${app.ui.formatDate(bill.date)}</td>
+            <td>
+              <span class="hbs-bill-no">${billNo}</span>
+              <span class="hbs-bill-sub">${subParts.join(' • ')}</span>
+            </td>
+            <td class="hbs-vendor">${app.ui.escapeHTML(bill.vendor || '-')}</td>
+            <td><span class="hbs-type-tag ${info.type === 'hospital' ? 'is-hospital' : 'is-advance'}">${info.type === 'hospital' ? 'Hospital' : 'Muhasib'}</span></td>
+            <td class="hbs-amt">${app.ui.formatCurrency(bill.amount)}</td>
+            <td>
+              <span class="hbs-status-pill ${info.cls}">${app.ui.escapeHTML(info.label)}</span>
+              <span class="hbs-status-meta">${metaHtml}</span>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      if (footEl) {
+        footEl.textContent = items.length
+          ? `Showing ${visible.length} of ${items.length} bill${items.length === 1 ? '' : 's'} • Read-only`
+          : 'Read-only view';
+      }
     },
     resetFilters() {
       const s = document.getElementById('search-heads');
