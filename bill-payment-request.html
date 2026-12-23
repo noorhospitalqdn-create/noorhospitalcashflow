@@ -675,6 +675,7 @@
           <option value="Cash">Cash</option>
           <option value="Online">Online</option>
           <option value="Wapasi Peshgi">Wapasi Peshgi</option>
+          <option value="WAPASI PESHGI (18469-MUBASHAR ALI)">WAPASI PESHGI (18469-MUBASHAR ALI)</option>
           <option value="Internal Transfer">Internal Transfer</option>
         </select>
       </div>
@@ -1114,7 +1115,11 @@
           }
           return;
         }
-        if (src) el.textContent = src.value || '';
+        if (src) {
+          el.textContent = src.value || '';
+          // Mode can be a long label; reuse the page-1 fitted font size
+          if (mirrorId === 'modeSelect') el.style.fontSize = src.style.fontSize || '';
+        }
       });
     }
 
@@ -1214,6 +1219,33 @@
         el.style.fontSize = currentFont.toFixed(2) + 'px';
       }
       // Continuation-page mirrors reuse the exact same fitted font/padding
+      syncHeaderMirrors();
+    }
+
+    /* Mode select: keep the full selected mode name visible even for long
+       labels (e.g. WAPASI PESHGI (18469-MUBASHAR ALI)). Continuation pages
+       mirror the same fitted font size via syncHeaderMirrors(). */
+    function fitModeSelectText() {
+      const sel = document.getElementById('modeSelect');
+      if (!sel || !sel.clientWidth) return;
+      sel.style.fontSize = '';
+      const text = String(sel.value || '').trim();
+      if (!text) { syncHeaderMirrors(); return; }
+      const cs = getComputedStyle(sel);
+      const maxPx = parseFloat(cs.fontSize) || 13.6;
+      const m = measureEl();
+      m.style.fontFamily = cs.fontFamily;
+      m.style.fontWeight = cs.fontWeight;
+      m.style.fontStyle = cs.fontStyle;
+      m.style.letterSpacing = cs.letterSpacing;
+      m.style.fontSize = maxPx + 'px';
+      m.textContent = text;
+      // Reserve room for the select's own padding + native dropdown arrow
+      const avail = Math.max(0, sel.clientWidth - 28);
+      if (m.offsetWidth > avail && avail > 0) {
+        const size = Math.max(8, Math.floor((maxPx * avail / m.offsetWidth) * 10) / 10);
+        sel.style.fontSize = size.toFixed(2) + 'px';
+      }
       syncHeaderMirrors();
     }
 
@@ -2211,7 +2243,7 @@
     // only: Advance stays EMPTY, and Bill/Payment mirror each other.
     function isWapasiPeshgiMode() {
       const sel = document.getElementById('modeSelect');
-      return !!sel && sel.value === 'Wapasi Peshgi';
+      return !!sel && (sel.value === 'Wapasi Peshgi' || sel.value === 'WAPASI PESHGI (18469-MUBASHAR ALI)');
     }
 
     // Defaults printed in the Wapasi Peshgi columns (Name / IND).
@@ -2330,6 +2362,7 @@
       syncModeColumnLabels();
       allRows().forEach(applyModeToRow);
       syncAdvanceInputState();
+      fitModeSelectText();
     }
 
     function createRow(index) {
@@ -3077,6 +3110,7 @@
       refreshStampDate();
       updateSummaryTotals();
       syncHeaderMirrors();
+      fitModeSelectText();
       fitAllRows();
       fitPaymentDetailsText();
       // Print fits are measured against the real A4 sheet width
@@ -3084,12 +3118,12 @@
       fitAmountInputs(true);
     });
     window.addEventListener('resize', () => {
-      requestAnimationFrame(() => { fitAllRows(); fitTotalCells(); fitAmountInputs(); fitPaymentDetailsText(); });
+      requestAnimationFrame(() => { fitAllRows(); fitTotalCells(); fitAmountInputs(); fitPaymentDetailsText(); fitModeSelectText(); });
     });
     window.addEventListener('load', () => {
-      requestAnimationFrame(() => { fitAllRows(); fitTotalCells(); fitAmountInputs(); fitPaymentDetailsText(); });
+      requestAnimationFrame(() => { fitAllRows(); fitTotalCells(); fitAmountInputs(); fitPaymentDetailsText(); fitModeSelectText(); });
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => { fitAllRows(); fitTotalCells(); fitAmountInputs(); fitPaymentDetailsText(); }).catch(() => {});
+        document.fonts.ready.then(() => { fitAllRows(); fitTotalCells(); fitAmountInputs(); fitPaymentDetailsText(); fitModeSelectText(); }).catch(() => {});
       }
     });
 
@@ -3516,6 +3550,7 @@
           fitTotalCells();
           fitAmountInputs();
           fitPaymentDetailsText();
+          fitModeSelectText();
         });
       }
 
