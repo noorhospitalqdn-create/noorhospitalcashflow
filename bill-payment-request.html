@@ -101,6 +101,11 @@
       font-weight: 600;
       letter-spacing: 0;
     }
+    /* Top metadata row: give Mode extra width so long mode names (e.g.
+       WAPASI PESHGI (18469-MUBASHAR ALI)) fit on one line on screen and print */
+    @media (min-width: 640px) {
+      .top-meta-grid { grid-template-columns: 0.85fr 0.65fr 1.5fr !important; }
+    }
     /* ===== Header: title left, hospital stamp exactly in the page middle ===== */
     .form-head {
       position: relative;
@@ -647,7 +652,7 @@
     </div>
 
     <!-- Top Metadata Row: Dept Name, Dept Budget, Mode -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
+    <div class="top-meta-grid grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
       <!-- Dept Name -->
       <div>
         <label for="deptName" class="top-field-label">Dept Name</label>
@@ -676,6 +681,7 @@
           <option value="Online">Online</option>
           <option value="Wapasi Peshgi">Wapasi Peshgi</option>
           <option value="WAPASI PESHGI (18469-MUBASHAR ALI)">WAPASI PESHGI (18469-MUBASHAR ALI)</option>
+          <option value="Against Advance (18469-MUBASHAR ALI)">Against Advance (18469-MUBASHAR ALI)</option>
           <option value="Internal Transfer">Internal Transfer</option>
         </select>
       </div>
@@ -1043,7 +1049,7 @@
             Bill Payment Request Form
           </h1>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
+        <div class="top-meta-grid grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
           <div>
             <label class="top-field-label">Dept Name</label>
             <div class="top-field-value mirror" data-mirror="deptName"></div>
@@ -1240,8 +1246,12 @@
       m.style.letterSpacing = cs.letterSpacing;
       m.style.fontSize = maxPx + 'px';
       m.textContent = text;
+      // Fit to the narrower of current screen width and the printed A4 Mode
+      // column (50% of the metadata grid) so long mode labels never clip in print.
+      const printModeColW = (PRINT_TABLE_WIDTH - 32) * 0.5;
+      const layoutW = sel.clientWidth ? Math.min(sel.clientWidth, printModeColW) : printModeColW;
       // Reserve room for the select's own padding + native dropdown arrow
-      const avail = Math.max(0, sel.clientWidth - 28);
+      const avail = Math.max(0, layoutW - 28);
       if (m.offsetWidth > avail && avail > 0) {
         const size = Math.max(8, Math.floor((maxPx * avail / m.offsetWidth) * 10) / 10);
         sel.style.fontSize = size.toFixed(2) + 'px';
@@ -2243,7 +2253,11 @@
     // only: Advance stays EMPTY, and Bill/Payment mirror each other.
     function isWapasiPeshgiMode() {
       const sel = document.getElementById('modeSelect');
-      return !!sel && (sel.value === 'Wapasi Peshgi' || sel.value === 'WAPASI PESHGI (18469-MUBASHAR ALI)');
+      return !!sel && (
+        sel.value === 'Wapasi Peshgi' ||
+        sel.value === 'WAPASI PESHGI (18469-MUBASHAR ALI)' ||
+        sel.value === 'Against Advance (18469-MUBASHAR ALI)'
+      );
     }
 
     // Defaults printed in the Wapasi Peshgi columns (Name / IND).
@@ -2896,9 +2910,11 @@
           const key = inp.classList.contains('bill-input') ? 'bill'
             : (inp.classList.contains('advance-input') ? 'advance' : 'payment');
           const pct = COLUMN_PCT[key] || 0.10;
+          // Extra safety margin so the last letter (e.g. the "i" in "Ali") is never
+          // clipped in print, even if the printer/browser uses slightly wider metrics.
           const avail = (printMode || !inp.clientWidth)
-            ? (PRINT_TABLE_WIDTH * pct - 14)
-            : (inp.clientWidth - 14);
+            ? (PRINT_TABLE_WIDTH * pct - 22)
+            : (inp.clientWidth - 22);
           if (avail <= 0) return;
           const minPx = key === 'advance' ? 6.0 : (key === 'payment' ? 6.5 : 7.5);
           let need = measureFittedFont(inp, basePx, minPx, avail, inp.value);
