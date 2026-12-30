@@ -11502,7 +11502,21 @@ const app = {
             badge: 'Muhasib Bill Sayer - Total'
           });
         }
-        slipList.forEach(s => combined.push({ date: s.date, type: 'slip', remarks: `Temp Slip #${s.tokenNumber || '-'}: ${s.vendor || '-'}${s.remarks ? ' - ' + s.remarks : ''}`, dr: 0, cr: s.amount, sortDate: s.date }));
+        // Show one consolidated total for active Muhasib Temp Slips (instead of
+        // a separate row for every slip), matching the total-only report style.
+        const totalSlipAmt = slipList.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        if (slipList.length) {
+          const latestSlipDate = slipList.reduce((m, x) => (x.date && x.date > m ? x.date : m), slipList[0].date || '');
+          combined.push({
+            date: latestSlipDate,
+            type: 'slip',
+            remarks: `Total Temp Slips (${slipList.length} slips)`,
+            dr: 0,
+            cr: totalSlipAmt,
+            sortDate: latestSlipDate,
+            badge: 'Muhasib Temp Slips - Total'
+          });
+        }
         combined.sort((a,b) => new Date(a.sortDate) - new Date(b.sortDate));
         let runningBal = app.state.openingAdvanceCash;
         let totalDr = 0;
@@ -11518,6 +11532,8 @@ const app = {
             badge = `<span class="source-tag" style="background:rgba(16,185,129,0.12);color:var(--success);border:1px solid rgba(16,185,129,0.3);font-weight:700;">${row.badge}</span>`;
           } else if (row.badge && row.type === 'cash') {
             badge = `<span class="source-tag" style="background:var(--success-light);color:var(--success);border:1px solid rgba(16,185,129,0.3);font-weight:700;">${row.badge}</span>`;
+          } else if (row.badge && row.type === 'slip') {
+            badge = `<span class="source-tag" style="background:var(--tertiary-light);color:var(--tertiary);border:1px solid rgba(168,85,247,0.35);font-weight:700;">${row.badge}</span>`;
           } else if (row.badge) {
             badge = `<span class="source-tag" style="background:var(--error-light);color:var(--error);border:1px solid rgba(239,68,68,0.3);font-weight:700;">${row.badge}</span>`;
           } else if (row.type === 'cash') {
@@ -11958,7 +11974,17 @@ const app = {
         const _advBillsSayer = _advBills.filter(b=>b.status==='adv_cleared');
         if(_advBillsPending.length) comb.push({date:_advBillsPending[_advBillsPending.length-1].date, particulars:`Total Muhasib Bills (${_advBillsPending.length} bills)`, vType:'Muhasib Bills - Total', dr:0, cr:_advBillsPending.reduce((s,x)=>s+x.amount,0)});
         if(_advBillsSayer.length) comb.push({date:_advBillsSayer[_advBillsSayer.length-1].date, particulars:`Total Muhasib Bill Sayer (${_advBillsSayer.length} bills)`, vType:'Muhasib Bill Sayer - Total', dr:0, cr:_advBillsSayer.reduce((s,x)=>s+x.amount,0)});
-        app.getActiveTemporarySlips().filter(s=>s.expenseType==='advance' && inRange(s.date)).forEach(s=>comb.push({date:s.date, particulars:`Temp Slip #${s.tokenNumber||'-'}: ${s.vendor||'-'}${s.remarks ? ' - ' + s.remarks : ''}`, vType:'Muhasib Temp Slip', dr:0, cr:s.amount}));
+        const _advSlips = app.getActiveTemporarySlips().filter(s=>s.expenseType==='advance' && inRange(s.date));
+        if (_advSlips.length) {
+          const _latestSlipDate = _advSlips.reduce((m, x) => (x.date && x.date > m ? x.date : m), _advSlips[0].date || '');
+          comb.push({
+            date: _latestSlipDate,
+            particulars: `Total Temp Slips (${_advSlips.length} slips)`,
+            vType: 'Muhasib Temp Slips - Total',
+            dr: 0,
+            cr: _advSlips.reduce((s, x) => s + (Number(x.amount) || 0), 0)
+          });
+        }
         comb.sort((a,b)=> new Date(a.date)-new Date(b.date));
         rows.push(['', 'Opening Balance', '', '', '', bal]);
         comb.forEach(r=>{ if(r.dr) bal+=r.dr; if(r.cr) bal-=r.cr; rows.push([app.ui.formatDate(r.date), r.particulars, r.vType, r.dr||'', r.cr||'', bal]); });
