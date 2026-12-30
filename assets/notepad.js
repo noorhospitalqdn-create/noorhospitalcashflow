@@ -121,6 +121,42 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
 
+  /* ---------- URGENT NOTES HELPERS ---------- */
+
+  function isUrgentNote(note) {
+    return !!(note && !note.deleted && note.urgent);
+  }
+
+  function isUrgentUnread(note) {
+    return isUrgentNote(note) && !note.urgentReadAt;
+  }
+
+  function getAllNotes() {
+    if (window.notepadModule && Array.isArray(window.notepadModule.notes) && window.notepadModule.notes.length) {
+      return window.notepadModule.notes;
+    }
+    return loadNotes();
+  }
+
+  function getUnreadUrgentNotes() {
+    return (getAllNotes() || [])
+      .filter(isUrgentUnread)
+      .sort((a, b) => {
+        const ta = Date.parse(a.urgentAt || a.updatedAt || a.createdAt) || 0;
+        const tb = Date.parse(b.urgentAt || b.updatedAt || b.createdAt) || 0;
+        return tb - ta;
+      });
+  }
+
+  function formatNoteStamp(note) {
+    const t = Date.parse((note && (note.urgentAt || note.updatedAt || note.createdAt)) || '');
+    if (isNaN(t)) return '';
+    const d = new Date(t);
+    const dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const timeStr = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+    return dateStr + ' • ' + timeStr;
+  }
+
   /* ---------- CONTROLLER ---------- */
 
   const notepad = {
@@ -134,6 +170,14 @@
       this.render();
       this.bindCloudSync();
       this.syncWithCloud();
+      // Keep multiple open tabs in sync (live urgent bar updates immediately)
+      try {
+        window.addEventListener('storage', (e) => {
+          if (e.key !== STORAGE_KEY) return;
+          this.notes = loadNotes();
+          this.render();
+        });
+      } catch (_) {}
     },
 
     bindCloudSync() {
@@ -189,6 +233,16 @@
         });
       });
 
+      // Urgent toggle for the note being written
+      const urgentToggle = document.getElementById('notepad-urgent-toggle');
+      if (urgentToggle) {
+        urgentToggle.addEventListener('click', () => {
+          urgentToggle.classList.toggle('active');
+          const label = urgentToggle.querySelector('span');
+          if (label) label.textContent = urgentToggle.classList.contains('active') ? 'Urgent: ON' : 'Mark as Urgent';
+        });
+      }
+
       // Keyboard shortcut: Ctrl+Enter or Cmd+Enter to save
       const textInput = document.getElementById('notepad-text');
       if (textInput) {
@@ -212,10 +266,24 @@
       });
     },
 
+    isUrgentSelected() {
+      const t = document.getElementById('notepad-urgent-toggle');
+      return !!(t && t.classList.contains('active'));
+    },
+
+    setUrgentSelected(on) {
+      const t = document.getElementById('notepad-urgent-toggle');
+      if (!t) return;
+      t.classList.toggle('active', !!on);
+      const label = t.querySelector('span');
+      if (label) label.textContent = on ? 'Urgent: ON' : 'Mark as Urgent';
+    },
+
     resetForm() {
       const textEl = document.getElementById('notepad-text');
       if (textEl) textEl.value = '';
       this.setSelectedColor('teal');
+      this.setUrgentSelected(false);
       this.editingId = null;
 
       const addBtn = document.getElementById('notepad-add-btn');
@@ -234,6 +302,8 @@
       const textEl = document.getElementById('notepad-text');
       const text = (textEl ? textEl.value : '').trim();
       const color = this.getSelectedColor();
+      const urgent = this.isUrgentSelected();
+      const nowIso = new Date().toISOString();
 
       if (!text) {
         if (window.app && app.ui && app.ui.showToast) {
@@ -249,15 +319,25 @@
         // Update existing note
         const idx = this.notes.findIndex(n => n.id === this.editingId);
         if (idx !== -1) {
-          this.notes[idx] = {
-            ...this.notes[idx],
+          const prev = this.notes[idx];
+          const updated = {
+            ...prev,
             text,
             color,
-            updatedAt: new Date().toISOString()
+            urgent: !!urgent,
+            updatedAt: nowIso
           };
+          if (urgent && !prev.urgent) {
+            // Newly marked urgent -> show in the live bar until read
+            updated.urgentAt = nowIso;
+            updated.urgentReadAt = null;
+          } else if (!urgent) {
+            updated.urgentReadAt = null;
+          }
+          this.notes[idx] = updated;
         }
         if (window.app && app.ui && app.ui.showToast) {
-          app.ui.showToast('Note updated successfully!');
+          app.ui.showToast(urgent ? 'Urgent note updated!' : 'Note updated successfully!');
         }
       } else {
         // Create new note
@@ -265,13 +345,16 @@
           id: generateId(),
           text,
           color,
+          urgent: !!urgent,
+          urgentAt: urgent ? nowIso : null,
+          urgentReadAt: null,
           pinned: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          createdAt: nowIso,
+          updatedAt: nowIso
         };
         this.notes.unshift(note);
         if (window.app && app.ui && app.ui.showToast) {
-          app.ui.showToast('Note saved successfully!');
+          app.ui.showToast(urgent ? 'Urgent note saved! It will stay on Home until marked read.' : 'Note saved successfully!');
         }
       }
 
@@ -292,6 +375,7 @@
       }
 
       this.setSelectedColor(note.color || 'teal');
+      this.setUrgentSelected(!!note.urgent);
 
       // Update button text and add Cancel button if not present
       const addBtn = document.getElementById('notepad-add-btn');
@@ -347,6 +431,57 @@
       }
     },
 
+    toggleUrgent(id) {
+      const note = this.notes.find(n => n.id === id);
+      if (!note) return;
+      const nowIso = new Date().toISOString();
+      note.urgent = !note.urgent;
+      if (note.urgent) {
+        // Newly marked urgent -> unread, so it appears in the Home live bar
+        note.urgentAt = nowIso;
+        note.urgentReadAt = null;
+      } else {
+        note.urgentReadAt = null;
+      }
+      note.updatedAt = nowIso;
+      saveNotes(this.notes);
+      this.render();
+      if (window.app && app.ui && app.ui.showToast) {
+        app.ui.showToast(note.urgent ? 'Marked as urgent — it will stay on Home until marked read.' : 'Urgent mark removed.');
+      }
+    },
+
+    markUrgentRead(id) {
+      const note = this.notes.find(n => n.id === id);
+      if (!note) return;
+      const nowIso = new Date().toISOString();
+      note.urgentReadAt = nowIso;
+      note.updatedAt = nowIso;
+      saveNotes(this.notes);
+      this.render();
+      if (window.app && app.ui && app.ui.showToast) {
+        app.ui.showToast('Urgent note marked as read.');
+      }
+    },
+
+    markAllUrgentRead() {
+      const nowIso = new Date().toISOString();
+      let changed = false;
+      this.notes.forEach(n => {
+        if (isUrgentUnread(n)) {
+          n.urgentReadAt = nowIso;
+          n.updatedAt = nowIso;
+          changed = true;
+        }
+      });
+      if (!changed) return;
+      saveNotes(this.notes);
+      this.render();
+      if (window.app && app.ui && app.ui.showToast) {
+        app.ui.showToast('All urgent notes marked as read.');
+      }
+    },
+
     copyNote(id) {
       const note = this.notes.find(n => n.id === id);
       if (note && note.text) {
@@ -380,10 +515,13 @@
         );
       }
 
-      // Sort: pinned first, then newest first
+      // Sort: pinned first, then unread urgent, then newest first
       notes.sort((a, b) => {
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
+        const au = isUrgentUnread(a) ? 1 : 0;
+        const bu = isUrgentUnread(b) ? 1 : 0;
+        if (au !== bu) return bu - au;
         return new Date(b.createdAt) - new Date(a.createdAt);
       });
 
@@ -436,13 +574,23 @@
         const timeStr = date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
         return `
-          <div class="notepad-card" data-id="${note.id}" style="animation-delay: ${idx * 0.03}s">
+          <div class="notepad-card ${note.urgent ? (note.urgentReadAt ? 'is-urgent-read' : 'is-urgent') : ''}" data-id="${note.id}" style="animation-delay: ${idx * 0.03}s">
             <div class="notepad-card-accent" style="background: ${colorObj.hex}"></div>
             <div class="notepad-card-body">
-              ${note.pinned ? `
-                <div class="notepad-pin-badge">
-                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16 2a1 1 0 0 0-.72.31l-3.52 3.74-3.87-.8a1 1 0 0 0-.99.37L4.34 9.3a1 1 0 0 0 .2 1.38l3.2 2.5-3.43 3.43a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l3.43-3.43 2.5 3.2a1 1 0 0 0 1.38.2l3.68-2.56a1 1 0 0 0 .37-.99l-.8-3.87 3.74-3.52A1 1 0 0 0 20.33 6l-2.4-3.54A1 1 0 0 0 16 2z"/></svg>
-                  Pinned
+              ${note.pinned || note.urgent ? `
+                <div class="notepad-card-badges">
+                  ${note.pinned ? `
+                    <div class="notepad-pin-badge">
+                      <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16 2a1 1 0 0 0-.72.31l-3.52 3.74-3.87-.8a1 1 0 0 0-.99.37L4.34 9.3a1 1 0 0 0 .2 1.38l3.2 2.5-3.43 3.43a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l3.43-3.43 2.5 3.2a1 1 0 0 0 1.38.2l3.68-2.56a1 1 0 0 0 .37-.99l-.8-3.87 3.74-3.52A1 1 0 0 0 20.33 6l-2.4-3.54A1 1 0 0 0 16 2z"/></svg>
+                      Pinned
+                    </div>
+                  ` : ''}
+                  ${note.urgent ? `
+                    <div class="notepad-urgent-badge ${note.urgentReadAt ? 'is-read' : ''}">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                      ${note.urgentReadAt ? 'Urgent • Read' : 'Urgent'}
+                    </div>
+                  ` : ''}
                 </div>
               ` : ''}
               <div class="notepad-card-text">${this.escapeHtml(note.text || '')}</div>
@@ -450,6 +598,14 @@
             <div class="notepad-card-footer">
               <span class="notepad-card-date">${dateStr} &bull; ${timeStr}</span>
               <div class="notepad-card-actions">
+                <button class="notepad-card-action ${note.urgent ? 'active-urgent' : ''}" title="${note.urgent ? 'Remove urgent mark' : 'Mark as urgent (shows on Home until read)'}" onclick="window.notepadModule.toggleUrgent('${note.id}')">
+                  <svg viewBox="0 0 24 24" fill="${note.urgent ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </button>
+                ${isUrgentUnread(note) ? `
+                <button class="notepad-card-action" title="Mark urgent as read (hides from Home live bar)" onclick="window.notepadModule.markUrgentRead('${note.id}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                ` : ''}
                 <button class="notepad-card-action" title="Copy to clipboard" onclick="window.notepadModule.copyNote('${note.id}')">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 </button>
@@ -554,6 +710,12 @@
                 <div class="note-popup-item-header">
                   <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
                     <span class="note-popup-item-date">${dateStr} &bull; ${timeStr}</span>
+                    ${note.urgent ? `
+                      <span class="note-popup-item-urgent ${note.urgentReadAt ? 'is-read' : ''}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        ${note.urgentReadAt ? 'Urgent • Read' : 'Urgent'}
+                      </span>
+                    ` : ''}
                     ${note.pinned ? `
                       <span class="note-popup-item-pinned">
                         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 2a1 1 0 0 0-.72.31l-3.52 3.74-3.87-.8a1 1 0 0 0-.99.37L4.34 9.3a1 1 0 0 0 .2 1.38l3.2 2.5-3.43 3.43a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l3.43-3.43 2.5 3.2a1 1 0 0 0 1.38.2l3.68-2.56a1 1 0 0 0 .37-.99l-.8-3.87 3.74-3.52A1 1 0 0 0 20.33 6l-2.4-3.54A1 1 0 0 0 16 2z"/></svg>
@@ -561,9 +723,14 @@
                       </span>
                     ` : ''}
                   </div>
-                  <button type="button" class="note-popup-del-btn" title="Delete note" onclick="event.stopPropagation(); window.deleteNoteFromPopup('${note.id}')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></svg>
-                  </button>
+                  <div class="note-popup-item-actions">
+                    <button type="button" class="note-popup-del-btn note-popup-urgent-btn ${note.urgent ? 'is-active' : ''}" title="${note.urgent ? 'Remove urgent mark' : 'Mark as urgent (shows on Home until read)'}" onclick="event.stopPropagation(); window.notepadModule.toggleUrgent('${note.id}')">
+                      <svg viewBox="0 0 24 24" fill="${note.urgent ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    </button>
+                    <button type="button" class="note-popup-del-btn" title="Delete note" onclick="event.stopPropagation(); window.deleteNoteFromPopup('${note.id}')">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></svg>
+                    </button>
+                  </div>
                 </div>
                 <div class="note-popup-item-text">${safeText}</div>
               </div>
@@ -572,6 +739,59 @@
         }).join('');
       }
     }
+
+    // 3. Persistent live bar at the top of the Home (Dashboard) panel
+    renderUrgentLiveBar();
+  }
+
+  /* ---------- LIVE URGENT NOTES BAR (HOME PAGE TOP) ---------- */
+
+  function renderUrgentLiveBar() {
+    const bar = document.getElementById('urgent-notes-bar');
+    if (!bar) return;
+
+    const notes = getUnreadUrgentNotes();
+    if (!notes.length) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+
+    const esc = (s) => {
+      const d = document.createElement('div');
+      d.textContent = (s === null || s === undefined) ? '' : String(s);
+      return d.innerHTML;
+    };
+    const safeId = (id) => String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+
+    bar.style.display = '';
+    bar.innerHTML = `
+      <div class="urgent-live-bar-head">
+        <div class="urgent-live-bar-heading">
+          <span class="urgent-live-pulse"></span>
+          <span class="urgent-live-bar-title">Urgent Notes</span>
+          <span class="urgent-live-bar-count">${notes.length} unread</span>
+        </div>
+        <div class="urgent-live-bar-head-actions">
+          <button type="button" class="urgent-live-bar-link" onclick="if(window.app&&app.ui){app.ui.switchTab('notepad');}">Open Notepad</button>
+          ${notes.length > 1 ? '<button type="button" class="urgent-live-bar-all" onclick="window.notepadModule.markAllUrgentRead()">Mark all as read</button>' : ''}
+        </div>
+      </div>
+      <div class="urgent-live-bar-list">
+        ${notes.map(n => `
+          <div class="urgent-live-item" data-id="${esc(n.id)}">
+            <div class="urgent-live-item-main">
+              <span class="urgent-live-item-text">${esc(n.text || '')}</span>
+              <span class="urgent-live-item-time">${esc(formatNoteStamp(n))}</span>
+            </div>
+            <button type="button" class="urgent-live-read-btn" onclick="window.notepadModule.markUrgentRead('${safeId(n.id)}')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Mark as Read</span>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
   }
 
   /* ---------- QUICK ADD & DELETE NOTE DIRECTLY FROM POPUP ---------- */
@@ -587,20 +807,27 @@
 
     const activeColorEl = document.querySelector('.note-popup-color-dot.active');
     const color = activeColorEl ? activeColorEl.dataset.color : 'teal';
+    const popupUrgentToggle = document.getElementById('note-popup-urgent-toggle');
+    const urgent = !!(popupUrgentToggle && popupUrgentToggle.classList.contains('active'));
+    const nowIso = new Date().toISOString();
 
     const newNote = {
       id: generateId(),
       text: text,
       color: color,
+      urgent: urgent,
+      urgentAt: urgent ? nowIso : null,
+      urgentReadAt: null,
       pinned: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      createdAt: nowIso,
+      updatedAt: nowIso
     };
 
     if (!Array.isArray(notepad.notes)) notepad.notes = [];
     notepad.notes.unshift(newNote);
     saveNotes(notepad.notes);
     input.value = '';
+    if (popupUrgentToggle) popupUrgentToggle.classList.remove('active');
 
     notepad.render();
 
@@ -635,6 +862,15 @@
   };
 
   function bindPopupEvents() {
+    // Urgent toggle in popup quick-add
+    const popupUrgentToggle = document.getElementById('note-popup-urgent-toggle');
+    if (popupUrgentToggle) {
+      popupUrgentToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        popupUrgentToggle.classList.toggle('active');
+      });
+    }
+
     // Color swatches in popup
     const popupColors = document.querySelectorAll('.note-popup-color-dot');
     popupColors.forEach(dot => {
@@ -686,6 +922,7 @@
   });
 
   window.updateNotepadNotificationBadge = updateNotepadNotificationBadge;
+  window.renderUrgentLiveBar = renderUrgentLiveBar;
 
   /* ---------- EXPOSE & AUTO-INIT ---------- */
   window.notepadModule = notepad;

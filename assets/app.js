@@ -11460,7 +11460,22 @@ const app = {
         const billList = filterByDateRange(app.state.bills.filter(b => b.expenseType === 'advance'));
         const slipList = filterByDateRange(app.getActiveTemporarySlips().filter(s => s.expenseType === 'advance'));
         const combined = [];
-        advList.forEach(e => combined.push({ date: e.date, type: 'cash', remarks: e.remarks || '-', dr: e.amount, cr: 0, sortDate: e.date }));
+        // Show one consolidated total for Muhasib Cash received (instead of a
+        // separate ledger row for every cash entry), matching the Hospital
+        // Cash ledger style.
+        const totalAdvCashAmt = advList.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        if (advList.length) {
+          const latestCashDate = advList.reduce((m, x) => (x.date && x.date > m ? x.date : m), advList[0].date || '');
+          combined.push({
+            date: latestCashDate,
+            type: 'cash',
+            remarks: `Total Muhasib Cash Received (${advList.length} entries)`,
+            dr: totalAdvCashAmt,
+            cr: 0,
+            sortDate: latestCashDate,
+            badge: 'Muhasib Cash - Total'
+          });
+        }
         const billListPending = billList.filter(b => b.status !== 'adv_cleared');
         const billListSayer = billList.filter(b => b.status === 'adv_cleared');
         const totalBillPendingAmt = billListPending.reduce((s, x) => s + x.amount, 0);
@@ -11501,6 +11516,8 @@ const app = {
           let badge = '';
           if (row.badge && row.type === 'sayer') {
             badge = `<span class="source-tag" style="background:rgba(16,185,129,0.12);color:var(--success);border:1px solid rgba(16,185,129,0.3);font-weight:700;">${row.badge}</span>`;
+          } else if (row.badge && row.type === 'cash') {
+            badge = `<span class="source-tag" style="background:var(--success-light);color:var(--success);border:1px solid rgba(16,185,129,0.3);font-weight:700;">${row.badge}</span>`;
           } else if (row.badge) {
             badge = `<span class="source-tag" style="background:var(--error-light);color:var(--error);border:1px solid rgba(239,68,68,0.3);font-weight:700;">${row.badge}</span>`;
           } else if (row.type === 'cash') {
@@ -11925,7 +11942,17 @@ const app = {
         ];
         let bal = app.state.openingAdvanceCash;
         const comb = [];
-        app.state.advanceCashEntries.filter(e=>inRange(e.date)).forEach(e=>comb.push({date:e.date, particulars:e.remarks||'-', vType:'Cash Received', dr:e.amount, cr:0}));
+        const _advCash = app.state.advanceCashEntries.filter(e => inRange(e.date));
+        if (_advCash.length) {
+          const _latestCashDate = _advCash.reduce((m, x) => (x.date && x.date > m ? x.date : m), _advCash[0].date || '');
+          comb.push({
+            date: _latestCashDate,
+            particulars: `Total Muhasib Cash Received (${_advCash.length} entries)`,
+            vType: 'Muhasib Cash - Total',
+            dr: _advCash.reduce((s, x) => s + (Number(x.amount) || 0), 0),
+            cr: 0
+          });
+        }
         const _advBills = app.state.bills.filter(b=>b.expenseType==='advance' && inRange(b.date));
         const _advBillsPending = _advBills.filter(b=>b.status!=='adv_cleared');
         const _advBillsSayer = _advBills.filter(b=>b.status==='adv_cleared');

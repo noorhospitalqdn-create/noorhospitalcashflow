@@ -63,7 +63,7 @@
   <link rel="stylesheet" href="assets/app.css?v=20261223_2">
   <link rel="stylesheet" href="assets/staff-receipts.css?v=20261010_17">
   <link rel="stylesheet" href="assets/cash-borrow.css?v=20261013_10">
-  <link rel="stylesheet" href="assets/notepad.css?v=20261210_1">
+  <link rel="stylesheet" href="assets/notepad.css?v=20261230_1">
   <link rel="stylesheet" href="assets/advance-payments.css?v=20261214_2">
   
   <!-- Excel Library (SheetJS) Loaded Locally -->
@@ -71,10 +71,10 @@
   <!-- Chart.js Library Loaded Locally -->
   <script src="assets/chart.min.js" defer></script>
   <!-- Main Application Logic (Versioned for cache-busting) -->
-  <script src="assets/app.js?v=20261223_5" defer></script>
+  <script src="assets/app.js?v=20261230_1" defer></script>
   <script src="assets/staff-receipts.js?v=20261105_1" defer></script>
   <script src="assets/cash-borrow.js?v=20261014_22" defer></script>
-  <script src="assets/notepad.js?v=20261210_1" defer></script>
+  <script src="assets/notepad.js?v=20261230_1" defer></script>
   <script src="assets/advance-payments.js?v=20261221_2" defer></script>
 </head>
 <body>
@@ -388,7 +388,10 @@
 
         <!-- 1. OVERVIEW DASHBOARD PANEL -->
         <section class="panel active" id="panel-dashboard">
-          
+
+          <!-- Live Urgent Notes Bar: stays visible on Home until each urgent note is marked read -->
+          <div id="urgent-notes-bar" class="urgent-live-bar" style="display:none;" aria-live="polite"></div>
+
           <!-- Executive Cash Command Bar -->
           <div class="dash-exec-hero">
             <div class="dash-exec-header">
@@ -2585,6 +2588,10 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
                   <span class="notepad-color-swatch" data-color="violet" style="background:#7c3aed" title="Violet"></span>
                   <span class="notepad-color-swatch" data-color="slate" style="background:#64748b" title="Slate"></span>
                 </div>
+                <button type="button" class="notepad-urgent-toggle" id="notepad-urgent-toggle" title="Mark as urgent: shows in the live bar on Home until marked read">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  <span>Mark as Urgent</span>
+                </button>
                 <button type="button" class="notepad-add-btn" id="notepad-add-btn">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
                   Save Note
@@ -4855,12 +4862,18 @@ CREATE POLICY "Allow all" ON staff_receipts FOR ALL USING (true) WITH CHECK (tru
       <div class="note-popup-quick-add">
         <textarea id="note-popup-input" class="note-popup-input" placeholder="Write a note here... (Enter to save)" rows="2"></textarea>
         <div class="note-popup-quick-actions">
-          <div class="note-popup-colors" id="note-popup-colors">
-            <span class="note-popup-color-dot active" data-color="teal" style="background:#0f766e" title="Teal"></span>
-            <span class="note-popup-color-dot" data-color="indigo" style="background:#4f46e5" title="Indigo"></span>
-            <span class="note-popup-color-dot" data-color="amber" style="background:#d97706" title="Amber"></span>
-            <span class="note-popup-color-dot" data-color="rose" style="background:#e11d48" title="Rose"></span>
-            <span class="note-popup-color-dot" data-color="sky" style="background:#0284c7" title="Sky"></span>
+          <div class="note-popup-left-tools">
+            <div class="note-popup-colors" id="note-popup-colors">
+              <span class="note-popup-color-dot active" data-color="teal" style="background:#0f766e" title="Teal"></span>
+              <span class="note-popup-color-dot" data-color="indigo" style="background:#4f46e5" title="Indigo"></span>
+              <span class="note-popup-color-dot" data-color="amber" style="background:#d97706" title="Amber"></span>
+              <span class="note-popup-color-dot" data-color="rose" style="background:#e11d48" title="Rose"></span>
+              <span class="note-popup-color-dot" data-color="sky" style="background:#0284c7" title="Sky"></span>
+            </div>
+            <button type="button" class="note-popup-urgent-toggle" id="note-popup-urgent-toggle" title="Mark as urgent: shows in the live bar on Home until marked read">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span>Urgent</span>
+            </button>
           </div>
           <button type="button" class="note-popup-add-btn" id="note-popup-add-btn" onclick="window.addNoteFromPopup()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
